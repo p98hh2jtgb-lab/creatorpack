@@ -1,4 +1,4 @@
-CREATORPACK STUDIO 6.3.4
+CREATORPACK STUDIO 6.3.5
 ========================
 Panel me H · PASS/FAIL circles · Shorts 1–6 në një rresht · Series Studio me 10 preset-e ·
 Fotot e tua · Ngarko nga kompjuteri · Hap folderin
@@ -191,6 +191,9 @@ FOTOT DHE LOGOT — GALERI ME 1 KLIK
   JFIF, WEBP, GIF, BMP ose AVIF aty; galeria i shton vetë kur kthehesh në lojë.
   “Rifresko” i lexon menjëherë.
 • Fotot e tua dalin të parat (më e reja lart) me shenjën “E JOTJA”.
+• Lista e galerisë përmban vetëm imazhe që janë në paketë; fotot e vjetra që
+  mungojnë nuk shfaqen më si ikona të prishura. Për t’i rikthyer, kopjo PNG-të
+  origjinale përsëri te folderi imazhet/ ose përdor “Ngarko nga kompjuteri”.
 • 87 imazhet e paketës (ui/modules/apps/CreatorPack/imazhet/) dalin gjithmonë,
   edhe para se të përgjigjet Lua (gallery.json).
 • Logot automatike njihen nga emri i file-it (bmw.png, logo_audi.png …), edhe
