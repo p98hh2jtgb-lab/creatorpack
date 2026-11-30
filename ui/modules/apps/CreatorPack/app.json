@@ -1,0 +1,17 @@
+{
+  "name": "CreatorPack Studio",
+  "author": "daimy",
+  "version": "6.3.3",
+  "description": "Upload photos and browse an auto-refreshing gallery; Series Studio with 10 presets; standard Shorts with a saved 1–6 circle horizontal 9:16 row; separate fixed six-slot Series mode; Full Size layouts, X/Y placement and SVG marks.",
+  "directive": "creatorpackPanel",
+  "domElement": "<creatorpack-panel></creatorpack-panel>",
+  "css": {
+    "left": "0px",
+    "top": "0px",
+    "width": "100%",
+    "height": "100%"
+  },
+  "category": "Gameplay",
+  "isAuxiliary": false,
+  "interactive": "required"
+}

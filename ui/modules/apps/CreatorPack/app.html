@@ -1,0 +1,1572 @@
+
+<div class="pf-root" ng-class="rootClass()" tabindex="0">
+  <style>
+    creatorpack-panel, .pf-root { display:block; width:100%; height:100%; }
+    .pf-root { position:absolute; inset:0; pointer-events:none; font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif; color:#fff; outline:none; }
+
+    .pf-hud {
+      position:absolute; display:flex; align-items:center; pointer-events:auto; z-index:3;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.28));
+    }
+
+    .pf-item {
+      position:relative; display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.18);
+      border-style:solid;
+      border-color:rgba(255,255,255,0.08);
+      overflow:hidden;
+      box-sizing:border-box;
+    }
+    .pf-item.is-disabled { filter:grayscale(0.9); opacity:0.25!important; }
+
+    .pf-item-image {
+      position:absolute;
+      inset:0;
+      background-repeat:no-repeat;
+      background-position:center;
+      background-size:contain;
+      pointer-events:none;
+      opacity:0.98;
+      transform-origin:center center;
+    }
+
+    .pf-item .placeholder {
+      font-size:12px;
+      font-weight:700;
+      letter-spacing:.12em;
+      color:rgba(255,255,255,0.25);
+      text-transform:uppercase;
+      text-align:center;
+      line-height:1.25;
+      pointer-events:none;
+    }
+
+
+    /* v5.10: ✓/✕ mund te rrije ne mes, NEN ose MBI rreth — te gjitha bashke levizin */
+    .pf-item-wrap { position:relative; display:flex; align-items:center; justify-content:center; }
+    .pf-mark {
+      position:absolute;
+      left:0; right:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:900;
+      pointer-events:none;
+      text-shadow:0 3px 8px rgba(0,0,0,.55);
+      line-height:1;
+      z-index:3;
+    }
+    .pf-mark.pos-center { top:0; bottom:0; }
+    .pf-mark.pos-above  { bottom:100%; margin-bottom:3px; }
+    .pf-mark.pos-under  { top:100%; margin-top:3px; }
+    .pf-item-logo {
+      position:absolute; z-index:2; pointer-events:none;
+      filter:drop-shadow(0 2px 6px rgba(0,0,0,0.55));
+    }
+    .pf-item-badge {
+      position:absolute; z-index:2; pointer-events:none;
+      display:flex; align-items:center; justify-content:center;
+      inset:0;
+    }
+    .pf-mark.pass { color:rgba(104,255,164,0.98); }
+    .pf-mark.fail { color:rgba(255,88,88,0.98); }
+    .pf-mark-svg, .pf-series-mark-svg { display:block; width:1em; height:1em; overflow:visible; }
+    .pf-mark-svg path, .pf-series-mark-svg path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .pf-mark-svg .pf-svg-mark-outline, .pf-series-mark-svg .pf-svg-mark-outline { stroke:rgba(0,0,0,.88); }
+    .pf-mark-svg .pf-svg-mark-line, .pf-series-mark-svg .pf-svg-mark-line { stroke:currentColor; stroke-width:15; }
+
+    /* Series 6: transparent, one-line size comparison; no circles or backdrop. */
+    .pf-series-hud { position:absolute; z-index:3; display:flex; flex-direction:column; align-items:center; pointer-events:auto; background:none; filter:none; }
+    .pf-series-row { width:100%; display:flex; align-items:flex-end; justify-content:center; }
+    .pf-series-slot { position:relative; flex:none; display:flex; align-items:flex-end; justify-content:center; overflow:visible; cursor:pointer; }
+    .pf-series-car { display:block; flex:none; width:auto; max-width:none; height:auto; object-fit:contain; pointer-events:none; user-select:none; background:none; filter:none; }
+    .pf-series-mark { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; font-weight:900; line-height:1; pointer-events:none; }
+    .pf-series-mark.pass { color:#68ffa4; }
+    .pf-series-mark.fail { color:#ff6262; }
+    .pf-series-active { margin-top:.16em; color:#f8fbff; font-family:'Arial Black','Segoe UI Black','Segoe UI',sans-serif; font-size:34px; font-style:italic; font-weight:900; line-height:1; letter-spacing:.035em; text-align:center; white-space:nowrap; text-shadow:none; }
+
+    .pf-arrow {
+      color:rgba(255,255,255,0.55);
+      font-size:28px;
+      font-weight:900;
+      text-shadow:0 2px 6px rgba(0,0,0,.65);
+      margin-left:-2px; margin-right:-2px;
+      user-select:none;
+    }
+
+    .pf-panel {
+      position:absolute; left:18px; top:112px; width:560px; max-height:74vh; overflow:auto;
+      background:rgba(8,10,14,0.92); border:1px solid rgba(255,255,255,0.08); border-radius:18px;
+      box-shadow:0 18px 50px rgba(0,0,0,0.42);
+      pointer-events:auto; z-index:4;
+    }
+    .pf-panel::-webkit-scrollbar { width:10px; }
+    .pf-panel::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.16); border-radius:10px; }
+
+    /* Badge i versionit në panel. */
+    .pf-version {
+      display:inline-block; margin-left:8px; padding:2px 8px 3px; border-radius:999px;
+      font-size:12px; font-weight:900; letter-spacing:.06em; vertical-align:middle;
+      background:linear-gradient(180deg,#ff9a34,#ff7a12); color:#180d00;
+      box-shadow:0 2px 8px rgba(255,140,20,.35);
+    }
+    .pf-diag { font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.7; color:#cfe0f5; }
+    .pf-diag b { color:#fff; }
+    .pf-diag .ok { color:#68ffa4; }
+    .pf-diag .bad { color:#ff6b6b; }
+
+    .pf-mini-open {
+      position:absolute; right:16px; top:16px; width:26px; height:26px; border-radius:50%;
+      background:rgba(0,0,0,0.10); border:1px solid rgba(255,255,255,0.10);
+      color:rgba(255,255,255,0.22); pointer-events:auto; z-index:5;
+      display:flex; align-items:center; justify-content:center;
+      font-size:13px; font-weight:900; cursor:pointer;
+      transition:opacity .15s ease, background .15s ease;
+    }
+    .pf-mini-open:hover { background:rgba(0,0,0,0.45); color:rgba(255,255,255,0.82); }
+
+    .pf-header { padding:16px 18px 10px; cursor:move; user-select:none; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .pf-title { font-size:28px; font-weight:900; letter-spacing:-0.02em; }
+    .pf-tabs {
+      display:flex; gap:4px; margin:14px 0 4px; padding:4px;
+      background:rgba(255,255,255,0.05); border-radius:12px; flex-wrap:wrap;
+    }
+    .pf-tab {
+      flex:1; min-width:72px; padding:9px 6px; border:0; cursor:pointer;
+      background:transparent; color:rgba(255,255,255,0.55);
+      font-size:11px; font-weight:800; letter-spacing:0.4px;
+      border-radius:9px; transition:background .15s, color .15s;
+      font-family:inherit; text-align:center;
+    }
+    .pf-tab:hover { color:rgba(255,255,255,0.85); }
+    .pf-tab.active { background:#ff8a1e; color:#fff; box-shadow:0 2px 10px rgba(255,138,30,0.35); }
+    .pf-sub { font-size:13px; color:rgba(255,255,255,0.62); margin-top:4px; line-height:1.45; }
+    .pf-close {
+      width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.08); color:#fff; border:none;
+      font-size:22px; font-weight:800; cursor:pointer;
+    }
+
+    .pf-section { padding:16px 18px 4px; }
+    .pf-label { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,0.56); font-weight:800; margin-bottom:10px; }
+    .pf-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .pf-card {
+      background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); border-radius:14px;
+      padding:12px;
+    }
+    .pf-card input[type="text"], .pf-card input[type="number"], .pf-card select {
+      width:100%; box-sizing:border-box; margin-top:7px; padding:10px 12px; border-radius:12px; outline:none;
+      background:rgba(255,255,255,0.06); color:#fff; border:1px solid rgba(255,255,255,0.09); font-size:14px;
+    }
+    .pf-card .mini { font-size:12px; color:rgba(255,255,255,0.6); }
+    .pf-row { display:flex; align-items:center; gap:10px; margin-top:9px; flex-wrap:wrap; }
+
+    .pf-btn {
+      border:none; border-radius:12px; padding:10px 14px; font-size:13px; font-weight:800; cursor:pointer;
+      background:rgba(255,255,255,0.09); color:#fff;
+    }
+    .pf-btn.orange { background:#ff7e14; }
+    .pf-btn.green { background:#2ad78f; color:#082011; }
+    .pf-btn.red { background:#ef5454; }
+    .pf-btn.slim { padding:8px 10px; }
+
+    .pf-items { padding:8px 18px 18px; display:flex; flex-direction:column; gap:12px; }
+    .pf-editor {
+      display:grid; grid-template-columns:126px 1fr; gap:12px; align-items:start;
+      background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:12px;
+    }
+    .pf-thumb {
+      width:126px; height:126px; border-radius:18px; background:rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; overflow:hidden;
+    }
+    .pf-thumb img { width:88%; height:88%; object-fit:contain; display:block; }
+    .pf-thumb span { color:rgba(255,255,255,0.35); font-weight:700; font-size:12px; text-align:center; text-transform:uppercase; letter-spacing:.12em; }
+    .pf-editor-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+    .pf-editor-head .pf-row { flex-wrap:nowrap; }
+    .pf-editor-title { font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pf-toggle { display:flex; align-items:center; gap:8px; font-size:13px; color:rgba(255,255,255,0.72); }
+    .pf-range { width:100%; }
+    .pf-shape-buttons {
+      display:flex;
+      gap:8px;
+      margin-top:8px;
+    }
+    .pf-shape-buttons .pf-btn.active {
+      background:#ff7e14;
+      color:#fff;
+    }
+    
+
+
+    .pf-note {
+      font-size:11px;
+      color:rgba(255,255,255,0.50);
+      line-height:1.35;
+      margin-top:7px;
+    }
+
+    .pf-help { padding:0 18px 18px; font-size:12px; color:rgba(255,255,255,0.56); line-height:1.55; }
+    .pf-divider { height:1px; margin:14px 0 2px; background:rgba(255,255,255,0.08); border:0; }
+
+    /* v5.9.7: CSS-i i efektit full-screen (pf-fx) u HOQ KREJT —
+       PASS/FAIL tani duket vetem ne rrumullak. */
+
+    /* ==================================================
+       v2.0 PREMIUM
+       ================================================== */
+
+    /* ---- Stats bar ---- */
+    .pf-stats {
+      position:absolute; pointer-events:auto; z-index:4;
+      background: rgba(14,17,22,0.82);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:14px; padding:10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.42);
+      min-width:230px;
+    }
+    .pf-stats-row { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .pf-stat { display:flex; align-items:baseline; gap:5px; }
+    .pf-stat b { font-size:20px; font-weight:700; letter-spacing:0.3px; line-height:1; }
+    .pf-stat i {
+      font-style:normal; font-size:9px; letter-spacing:1.3px;
+      opacity:0.52; text-transform:uppercase; font-weight:600;
+    }
+    .pf-stat-dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
+    .pf-stat-pass .pf-stat-dot { background:#39d353; box-shadow:0 0 8px #39d353; }
+    .pf-stat-fail .pf-stat-dot { background:#f2585b; box-shadow:0 0 8px #f2585b; }
+    .pf-stat-pass b { color:#39d353; }
+    .pf-stat-fail b { color:#f2585b; }
+    .pf-stat-pct b { color:#f0b23a; }
+    .pf-stat-streak b { color:#ff8a3d; display:inline-flex; align-items:center; gap:3px; }
+    .pf-flame { width:15px; height:15px; fill:currentColor; }
+
+    .pf-progress {
+      margin-top:9px; height:4px; border-radius:99px;
+      background:rgba(255,255,255,0.09); overflow:hidden;
+    }
+    .pf-progress-fill {
+      height:100%; border-radius:99px;
+      background:linear-gradient(90deg,#39d353,#7ee787);
+      transition: width 420ms cubic-bezier(.22,1,.36,1);
+    }
+
+    /* ---- Emrat nen fotot ---- */
+    .pf-item-label {
+      position:absolute; left:50%; bottom:-22px; transform:translateX(-50%);
+      white-space:nowrap; font-weight:600; opacity:0.9;
+      text-shadow:0 2px 6px rgba(0,0,0,0.75); pointer-events:none;
+    }
+
+    /* ---- Kontrolle te reja ne panel ---- */
+    .pf-input {
+      flex:1; min-width:120px; background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.13); border-radius:8px;
+      padding:7px 10px; color:#fff; font-size:12px; outline:none;
+    }
+    .pf-input:focus { border-color:rgba(255,255,255,0.32); }
+    .pf-textarea {
+      width:100%; margin-top:8px; background:rgba(0,0,0,0.34);
+      border:1px solid rgba(255,255,255,0.13); border-radius:8px;
+      padding:8px 10px; color:#d6dde6; font-size:10.5px;
+      font-family:ui-monospace,Consolas,monospace; resize:vertical; outline:none;
+    }
+    .pf-btn.small { padding:4px 9px; font-size:11px; }
+    .pf-btn.active {
+      background:rgba(255,255,255,0.19);
+      border-color:rgba(255,255,255,0.42);
+    }
+    .pf-btn[disabled] { opacity:0.35; cursor:default; }
+
+    .pf-preset-list { margin-top:8px; display:flex; flex-direction:column; gap:5px; }
+    .pf-preset {
+      display:flex; align-items:center; gap:7px;
+      background:rgba(255,255,255,0.05); border-radius:8px; padding:5px 9px;
+    }
+    .pf-preset-name { flex:1; font-size:12px; font-weight:600; }
+
+    .pf-warn {
+      margin-top:9px; padding:7px 10px; border-radius:8px; font-size:11px;
+      background:rgba(240,178,58,0.13); border:1px solid rgba(240,178,58,0.34);
+      color:#f0b23a;
+    }
+
+    /* ==================================================
+       TEMAT
+       ================================================== */
+
+    /* --- Glass --- */
+    .pf-theme-glass .pf-stats,
+    .pf-theme-glass .pf-panel {
+      background:rgba(255,255,255,0.07);
+      border:1px solid rgba(255,255,255,0.19);
+      backdrop-filter: blur(22px) saturate(160%);
+      box-shadow:0 8px 34px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.19);
+    }
+    .pf-theme-glass .pf-item {
+      backdrop-filter: blur(7px);
+      box-shadow:0 4px 18px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.13);
+    }
+
+    /* --- Neon --- */
+    .pf-theme-neon .pf-stats {
+      background:rgba(6,8,16,0.90);
+      border:1px solid rgba(0,229,255,0.42);
+      box-shadow:0 0 22px rgba(0,229,255,0.24), inset 0 0 22px rgba(0,229,255,0.05);
+    }
+    .pf-theme-neon .pf-stat-pass b { color:#00ffa3; text-shadow:0 0 13px #00ffa3; }
+    .pf-theme-neon .pf-stat-fail b { color:#ff2d6f; text-shadow:0 0 13px #ff2d6f; }
+    .pf-theme-neon .pf-stat-pct  b { color:#00e5ff; text-shadow:0 0 13px #00e5ff; }
+    .pf-theme-neon .pf-progress-fill {
+      background:linear-gradient(90deg,#00e5ff,#00ffa3);
+      box-shadow:0 0 13px rgba(0,229,255,0.65);
+    }
+    .pf-theme-neon .pf-item.is-selected {
+      box-shadow:0 0 0 2px rgba(0,229,255,0.85), 0 0 26px rgba(0,229,255,0.55);
+    }
+    .pf-theme-neon .pf-panel {
+      background:rgba(6,8,16,0.95);
+      border:1px solid rgba(0,229,255,0.30);
+    }
+
+    /* --- Minimal --- */
+    .pf-theme-minimal .pf-stats {
+      background:rgba(255,255,255,0.95); color:#14171c;
+      border:1px solid rgba(0,0,0,0.09);
+      box-shadow:0 4px 18px rgba(0,0,0,0.13);
+    }
+    .pf-theme-minimal .pf-stat i { opacity:0.46; }
+    .pf-theme-minimal .pf-stat-pass b { color:#1a8f3c; }
+    .pf-theme-minimal .pf-stat-fail b { color:#c62b2e; }
+    .pf-theme-minimal .pf-stat-pct  b { color:#14171c; }
+    .pf-theme-minimal .pf-progress { background:rgba(0,0,0,0.09); }
+    .pf-theme-minimal .pf-progress-fill { background:#1a8f3c; box-shadow:none; }
+    .pf-theme-minimal .pf-item-label { text-shadow:none; color:#fff; }
+
+
+    /* ==================================================
+       v4.0 LUXURY / OBSIDIAN — premium HUD skin
+       ================================================== */
+    .pf-theme-luxury .pf-root {
+      --lux-accent: #d9b86c;
+      --lux-accent-soft: rgba(217,184,108,.22);
+      --lux-panel: rgba(7,9,13,.84);
+      --lux-line: rgba(255,255,255,.10);
+    }
+    .pf-theme-luxury .pf-hud {
+      gap: 10px;
+      filter: drop-shadow(0 10px 28px rgba(0,0,0,.48));
+    }
+    .pf-theme-luxury .pf-item {
+      background: linear-gradient(145deg,rgba(255,255,255,.075),rgba(5,7,10,.62));
+      border-color: rgba(255,255,255,.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.13),
+                  inset 0 -10px 24px rgba(0,0,0,.18),
+                  0 8px 24px rgba(0,0,0,.30);
+      backdrop-filter: blur(12px) saturate(135%);
+    }
+    .pf-theme-luxury .pf-item.is-selected {
+      box-shadow: 0 0 0 1px rgba(217,184,108,.75),
+                  0 0 0 4px rgba(217,184,108,.08),
+                  0 12px 34px rgba(0,0,0,.46),
+                  0 0 28px rgba(217,184,108,.18);
+    }
+    .pf-theme-luxury .pf-mark {
+      text-shadow:0 3px 18px rgba(0,0,0,.85),0 0 20px currentColor;
+    }
+    .pf-theme-luxury .pf-panel {
+      background:linear-gradient(145deg,rgba(13,16,22,.96),rgba(5,7,10,.94));
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:22px;
+      box-shadow:0 28px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.10);
+      backdrop-filter:blur(28px) saturate(145%);
+    }
+    .pf-theme-luxury .pf-header {
+      background:linear-gradient(90deg,rgba(217,184,108,.08),transparent 55%);
+      border-bottom-color:rgba(217,184,108,.12);
+    }
+    .pf-theme-luxury .pf-title {
+      letter-spacing:.015em;
+      text-shadow:0 3px 18px rgba(0,0,0,.5);
+    }
+    .pf-theme-luxury .pf-tabs {
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.055);
+    }
+    .pf-theme-luxury .pf-tab.active {
+      background:linear-gradient(135deg,rgba(217,184,108,.25),rgba(217,184,108,.08));
+      color:#fff;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 14px rgba(0,0,0,.22);
+    }
+    .pf-theme-luxury .pf-btn.active,
+    .pf-theme-luxury .pf-btn.green {
+      border-color:rgba(217,184,108,.42);
+      box-shadow:0 0 18px rgba(217,184,108,.08);
+    }
+    .pf-theme-luxury .pf-mini-open {
+      background:rgba(8,10,14,.72);
+      border-color:rgba(217,184,108,.28);
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
+      color:rgba(255,255,255,.62);
+      backdrop-filter:blur(12px);
+    }
+    .pf-theme-luxury .pf-arrow { color:rgba(217,184,108,.72); }
+    /* Cleaner HUD density controls */
+    .pf-density-compact .pf-hud { gap:5px; }
+    .pf-density-spacious .pf-hud { gap:18px; }
+
+    /* --- Layout grid/column --- */
+    .pf-layout-grid .pf-arrow,
+    .pf-layout-column .pf-arrow { display:none; }
+
+    /* wrapper-i i ng-repeat ne column/grid duhet te qendroje rrathet */
+    .pf-layout-column .pf-hud > div,
+    .pf-layout-grid .pf-hud > div { justify-content:center; }
+
+    /* ==================================================
+       v2.1 — GUIDAT 9:16 + PREVIEW I MADH
+       ================================================== */
+
+    .pf-guides { position:absolute; inset:0; pointer-events:none; z-index:2; }
+    .pf-guide-dim { position:absolute; }
+    .pf-guide-frame {
+      position:absolute; border:2px dashed; border-radius:4px;
+      box-shadow:0 0 0 1px rgba(0,0,0,0.32);
+      opacity:0.92;
+    }
+    .pf-guide-v {
+      position:absolute; top:0; bottom:0; width:1px; opacity:0.75;
+      box-shadow:0 0 6px currentColor;
+    }
+    .pf-guide-h {
+      position:absolute; left:0; right:0; height:1px; opacity:0.75;
+      box-shadow:0 0 6px currentColor;
+    }
+    .pf-guide-third-v { position:absolute; top:0; bottom:0; width:1px; opacity:0.26; }
+    .pf-guide-third-h { position:absolute; left:0; right:0; height:1px; opacity:0.26; }
+    .pf-guide-label {
+      position:absolute; font-size:11px; font-weight:700; letter-spacing:1px;
+      background:rgba(0,0,0,0.62); padding:3px 8px; border-radius:6px;
+      text-transform:uppercase;
+    }
+
+    /* ---- Preview i madh rrethor ne editor ---- */
+    .pf-thumb-wrap { display:flex; flex-direction:column; align-items:center; gap:7px; }
+    .pf-thumb-live {
+      position:relative;
+      width:190px !important; height:190px !important;
+      border-style:solid !important;
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden !important; flex:none;
+      transition: border-color 180ms ease;
+      /* pret foton saktesisht si ne HUD */
+      -webkit-mask-image: -webkit-radial-gradient(white, black);
+    }
+    .pf-thumb-live.is-pass { box-shadow:0 0 22px rgba(104,255,164,0.30); }
+    .pf-thumb-live.is-fail { box-shadow:0 0 22px rgba(255,88,88,0.28); }
+    .pf-thumb-img {
+      position:absolute; inset:0;
+      background-repeat:no-repeat;
+      transform-origin:50% 50%;
+    }
+    .pf-thumb-mark {
+      position:absolute; font-size:120px; font-weight:900; line-height:1;
+      pointer-events:none; text-shadow:0 4px 18px rgba(0,0,0,0.5);
+    }
+    .pf-thumb-mark.pass { color:rgba(104,255,164,0.96); }
+    .pf-thumb-mark.fail { color:rgba(255,88,88,0.96); }
+    .pf-thumb-cap {
+      font-size:9.5px; letter-spacing:1.1px; text-transform:uppercase;
+      opacity:0.42; font-weight:700;
+    }
+
+    /* editori: kolone e pare me e gjere per preview-in e madh */
+    .pf-editor { grid-template-columns: 190px 1fr !important; }
+
+    /* kontrollet e reja ne panel */
+    .pf-colorrow { display:flex; align-items:center; gap:6px; }
+    .pf-colorpick {
+      -webkit-appearance:none; appearance:none;
+      width:32px; height:28px; flex:none; padding:0; cursor:pointer;
+      background:transparent; border:1px solid rgba(255,255,255,0.18);
+      border-radius:7px; overflow:hidden;
+    }
+    .pf-colorpick::-webkit-color-swatch-wrapper { padding:2px; }
+    .pf-colorpick::-webkit-color-swatch { border:none; border-radius:4px; }
+    .pf-field { display:flex; flex-direction:column; gap:4px; }
+
+    /* v3.1 — zgjedhes ngjyrash i vetendertuar (CEF nuk e hap dialogun e sistemit) */
+    .pf-swatch {
+      width:32px; height:28px; flex:none; cursor:pointer; padding:0;
+      border:1px solid rgba(255,255,255,0.22); border-radius:7px;
+      background-clip:padding-box; position:relative;
+    }
+    .pf-swatch:hover { border-color:rgba(255,255,255,0.55); }
+    .pf-swatch.open { border-color:#4da3ff; box-shadow:0 0 0 2px rgba(77,163,255,0.35); }
+    .pf-pop {
+      position:absolute; z-index:60; margin-top:6px;
+      background:#12161c; border:1px solid rgba(255,255,255,0.16);
+      border-radius:10px; padding:8px; width:214px;
+      box-shadow:0 12px 34px rgba(0,0,0,0.6);
+    }
+    .pf-pop-grid { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; }
+    .pf-pop-sw {
+      width:100%; padding-top:100%; border-radius:4px; cursor:pointer;
+      border:1px solid rgba(255,255,255,0.14);
+    }
+    .pf-pop-sw:hover { transform:scale(1.14); border-color:#fff; }
+    .pf-pop-sw.sel { border:2px solid #fff; }
+    .pf-pop-row { display:flex; gap:6px; align-items:center; margin-top:8px; }
+    .pf-pop-hex { flex:1; }
+    .pf-layout-row .pf-hud { align-items:flex-start!important; }
+    .pf-layout-row .pf-hud > div { align-items:flex-start!important; }
+
+
+    /* ==================================================
+       CreatorPack Studio 6.0 — H PANEL DESIGN SYSTEM
+       HUD geometry and circle imagery intentionally remain independent.
+       ================================================== */
+    creatorpack-panel { position:fixed!important; inset:0!important; width:100vw!important; height:100vh!important; }
+    .pf-root { position:fixed!important; inset:0!important; width:100vw!important; height:100vh!important; overflow:hidden; }
+    .pf-root .pf-hud, .pf-root .pf-item-logo, .pf-root .pf-mark { filter:none!important; }
+    .pf-root .pf-mark { text-shadow:none; }
+    .pf-root .pf-item { -webkit-backdrop-filter:none; backdrop-filter:none; }
+    .pf-theme-luxury .pf-item { box-shadow:none; }
+    .pf-theme-luxury .pf-item.is-selected { box-shadow:0 0 0 1px rgba(125,231,255,.68),0 0 0 4px rgba(125,231,255,.07); }
+
+    .pf-shorts-safe { position:absolute; box-sizing:border-box; pointer-events:none; border:1px dashed rgba(255,174,92,.56); background:rgba(255,122,82,.055); }
+    .pf-shorts-safe span { position:absolute; font-size:8px; line-height:1; font-weight:800; letter-spacing:.13em; color:rgba(255,211,166,.76); white-space:nowrap; }
+    .pf-shorts-safe-right { border-width:0 0 0 1px; }
+    .pf-shorts-safe-right span { top:8px; right:5px; writing-mode:vertical-rl; }
+    .pf-shorts-safe-bottom { border-width:1px 0 0; }
+    .pf-shorts-safe-bottom span { left:50%; bottom:8px; transform:translateX(-50%); }
+
+    .pf-root .cp-panel {
+      --cp-accent:#7de7ff; --cp-accent-2:#6d8cff; --cp-green:#68efae; --cp-red:#ff7c8c;
+      width:min(680px,calc(100vw - 36px))!important; max-height:min(850px,calc(100vh - 140px))!important;
+      display:flex; flex-direction:column; overflow:hidden!important; box-sizing:border-box;
+      color:#edf5ff; font-family:Inter,"Segoe UI",Arial,sans-serif;
+      background:radial-gradient(circle at 0 0,rgba(67,154,204,.12),transparent 36%),linear-gradient(145deg,rgba(17,24,34,.975),rgba(7,11,17,.975))!important;
+      border:1px solid rgba(164,211,238,.17)!important; border-radius:24px!important;
+      box-shadow:0 30px 90px rgba(0,0,0,.58),0 0 0 1px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.075)!important;
+      -webkit-backdrop-filter:blur(30px) saturate(130%); backdrop-filter:blur(30px) saturate(130%);
+    }
+    .cp-panel * { box-sizing:border-box; }
+    .cp-panel button, .cp-panel input, .cp-panel select, .cp-panel textarea { font-family:inherit; }
+    .cp-panel button { -webkit-tap-highlight-color:transparent; }
+    .cp-panel .cp-header {
+      flex:none; position:relative; display:flex; align-items:center; gap:14px; padding:23px 24px 19px;
+      cursor:move; user-select:none; border-bottom:1px solid rgba(154,203,231,.09);
+      background:linear-gradient(105deg,rgba(107,213,255,.055),transparent 58%);
+    }
+    .cp-header:after { content:""; position:absolute; left:24px; right:24px; bottom:-1px; height:1px; background:linear-gradient(90deg,rgba(125,231,255,.5),transparent 48%); }
+    .cp-brand-mark { width:46px; height:46px; flex:none; display:grid; place-items:center; border-radius:15px; position:relative; background:linear-gradient(145deg,rgba(125,231,255,.20),rgba(109,140,255,.08)); border:1px solid rgba(125,231,255,.27); box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 25px rgba(25,110,150,.15); }
+    .cp-brand-mark:before { content:""; position:absolute; inset:5px; border:1px solid rgba(125,231,255,.13); border-radius:10px; }
+    .cp-brand-mark span { font-size:23px; font-weight:850; letter-spacing:-.08em; color:#bff4ff; text-shadow:0 0 20px rgba(125,231,255,.25); }
+    .cp-brand-copy { min-width:0; flex:1; }
+    .cp-eyebrow, .cp-kicker { font-size:9px; font-weight:800; letter-spacing:.18em; color:rgba(159,199,220,.67); }
+    .cp-live-dot { display:inline-block; width:5px; height:5px; margin-left:5px; border-radius:50%; vertical-align:1px; background:var(--cp-green); box-shadow:0 0 9px rgba(104,239,174,.55); }
+    .cp-panel .cp-title { margin-top:4px; color:#f2f8ff; font-size:25px; line-height:1.12; font-weight:760; letter-spacing:-.045em; text-shadow:none; }
+    .cp-title > span { color:#a9eaf8; font-weight:450; }
+    .cp-title > em { display:inline-block; margin-left:7px; padding:3px 6px; border:1px solid rgba(125,231,255,.16); border-radius:6px; color:rgba(160,216,235,.64); font-size:8px; line-height:1; font-style:normal; font-weight:750; letter-spacing:.05em; vertical-align:4px; }
+    .cp-panel .cp-subtitle { margin-top:5px; font-size:11px; line-height:1.3; color:rgba(187,208,222,.48); }
+    .cp-panel .cp-close { flex:none; width:36px; height:36px; display:grid; place-items:center; padding:0 0 2px; border-radius:11px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); color:rgba(224,238,247,.62); font-size:22px; font-weight:350; cursor:pointer; transition:.18s ease; }
+    .cp-panel .cp-close:hover { color:#fff; border-color:rgba(255,124,140,.32); background:rgba(255,124,140,.10); transform:rotate(3deg); }
+
+    .cp-nav { flex:none; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:14px 20px 3px; padding:4px; border:1px solid rgba(255,255,255,.055); border-radius:13px; background:rgba(1,6,11,.32); }
+    .cp-nav button { min-width:0; height:38px; padding:0 5px; border:1px solid transparent; border-radius:9px; background:transparent; color:rgba(178,199,213,.52); font-size:10px; font-weight:680; white-space:nowrap; cursor:pointer; transition:.17s ease; }
+    .cp-nav button > span { display:inline-block; margin-right:5px; color:rgba(137,198,221,.56); font-size:12px; vertical-align:-1px; }
+    .cp-nav button:hover { color:#eaf7ff; background:rgba(255,255,255,.045); }
+    .cp-nav button.active { color:#dffaff; border-color:rgba(125,231,255,.17); background:linear-gradient(135deg,rgba(75,183,217,.22),rgba(88,114,205,.13)); box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 3px 12px rgba(0,0,0,.13); }
+    .cp-nav button.active > span { color:var(--cp-accent); }
+
+    .cp-body { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:3px 0 20px; scrollbar-width:thin; scrollbar-color:rgba(125,231,255,.20) transparent; }
+    .cp-body::-webkit-scrollbar { width:6px; }
+    .cp-body::-webkit-scrollbar-track { background:transparent; }
+    .cp-body::-webkit-scrollbar-thumb { background:rgba(125,231,255,.18); border-radius:10px; }
+    .cp-body .pf-section { padding:18px 22px 0; }
+    .cp-body .pf-items { padding:16px 22px 4px; gap:12px; }
+    .cp-body .pf-help { padding:14px 22px 0; }
+    .cp-footer { flex:none; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 23px; border-top:1px solid rgba(255,255,255,.06); background:rgba(1,5,10,.30); color:rgba(169,192,207,.40); font-size:9px; letter-spacing:.025em; }
+    .cp-footer > span:first-child { color:rgba(158,207,195,.52); }
+    .cp-footer i { display:inline-block; width:5px; height:5px; margin-right:6px; border-radius:50%; background:#68efae; }
+    .cp-footer kbd, .cp-tip span, .cp-inline-actions kbd { padding:2px 5px; border:1px solid rgba(255,255,255,.10); border-bottom-color:rgba(255,255,255,.18); border-radius:4px; background:rgba(255,255,255,.045); color:rgba(218,234,243,.64); font-family:inherit; font-size:8px; font-weight:700; }
+
+    .cp-welcome { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:3px 2px 16px; }
+    .cp-welcome h2, .cp-section-title h2 { margin:5px 0 4px; color:#f0f7fd; font-size:22px; line-height:1.1; letter-spacing:-.035em; font-weight:720; }
+    .cp-welcome p, .cp-section-title p { margin:0; color:rgba(184,204,218,.50); font-size:11px; line-height:1.45; }
+    .cp-ready { display:flex; align-items:center; gap:6px; padding:6px 8px; border:1px solid rgba(104,239,174,.14); border-radius:8px; background:rgba(104,239,174,.05); color:rgba(130,229,183,.67); font-size:8px; font-weight:800; letter-spacing:.12em; }
+    .cp-ready i { width:5px; height:5px; border-radius:50%; background:#68efae; box-shadow:0 0 8px rgba(104,239,174,.45); }
+    .cp-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:12px; }
+    .cp-stat { position:relative; overflow:hidden; padding:14px 15px 12px; border:1px solid rgba(255,255,255,.065); border-radius:14px; background:linear-gradient(145deg,rgba(255,255,255,.04),rgba(255,255,255,.016)); }
+    .cp-stat:after { content:""; position:absolute; left:15px; right:45%; bottom:0; height:1px; background:linear-gradient(90deg,rgba(125,231,255,.35),transparent); }
+    .cp-stat strong { display:block; color:#e9f8ff; font-size:24px; line-height:1; font-weight:670; letter-spacing:-.04em; }
+    .cp-stat span { display:block; margin-top:7px; color:rgba(170,197,213,.43); font-size:8px; font-weight:800; letter-spacing:.13em; }
+    .cp-stat.pass strong { color:var(--cp-green); } .cp-stat.fail strong { color:var(--cp-red); }
+
+    .cp-feature-card { display:grid; grid-template-columns:52px 1fr auto; align-items:center; gap:14px; padding:17px; border:1px solid rgba(125,231,255,.13); border-radius:17px; background:radial-gradient(circle at 0 50%,rgba(72,173,208,.13),transparent 43%),linear-gradient(120deg,rgba(38,68,88,.28),rgba(27,32,59,.24)); }
+    .cp-feature-icon { width:46px; height:66px; display:grid; place-items:center; border:1px solid rgba(125,231,255,.26); border-radius:10px; background:rgba(6,17,26,.48); box-shadow:inset 0 0 16px rgba(125,231,255,.04); }
+    .cp-feature-icon span { color:#a6efff; font-size:10px; font-weight:800; letter-spacing:.04em; transform:rotate(-90deg); }
+    .cp-feature-copy h3, .cp-selected-info h3, .cp-shorts-master h3, .cp-record-card h3 { margin:4px 0; color:#eaf6fd; font-size:14px; line-height:1.25; font-weight:680; letter-spacing:-.015em; }
+    .cp-feature-copy p, .cp-shorts-master p, .cp-record-card p { margin:0; color:rgba(183,205,219,.50); font-size:10px; line-height:1.5; }
+    .cp-primary, .cp-secondary, .cp-text-button { border:0; cursor:pointer; transition:.17s ease; }
+    .cp-primary { min-height:37px; padding:9px 13px; border:1px solid rgba(151,240,255,.21)!important; border-radius:10px; background:linear-gradient(135deg,#80def1,#739deb); color:#07141e; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 18px rgba(55,150,190,.12); }
+    .cp-primary:hover { filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 7px 22px rgba(55,180,210,.20); }
+    .cp-primary b { margin-left:7px; font-size:13px; }
+    .cp-secondary { min-height:34px; padding:8px 11px; border:1px solid rgba(255,255,255,.085); border-radius:9px; background:rgba(255,255,255,.045); color:rgba(220,235,244,.72); font-size:10px; font-weight:650; }
+    .cp-secondary:hover { color:#fff; border-color:rgba(125,231,255,.20); background:rgba(125,231,255,.075); }
+    .cp-text-button { padding:5px 0; background:transparent; color:rgba(125,211,236,.62); font-size:10px; }
+    .cp-text-button:hover { color:#aeeeff; }
+    .cp-section-heading { display:flex; align-items:center; gap:12px; margin:19px 1px 10px; color:rgba(165,193,210,.45); font-size:8px; font-weight:800; letter-spacing:.15em; }
+    .cp-section-heading i { flex:1; height:1px; background:rgba(255,255,255,.05); }
+    .cp-action-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .cp-action-grid > button { display:grid; grid-template-columns:31px 1fr; grid-template-rows:auto auto; column-gap:10px; padding:12px; text-align:left; border:1px solid rgba(255,255,255,.06); border-radius:13px; background:rgba(255,255,255,.025); color:#dceaf2; cursor:pointer; transition:.17s ease; }
+    .cp-action-grid > button:hover { border-color:rgba(125,231,255,.17); background:rgba(125,231,255,.045); transform:translateY(-1px); }
+    .cp-action-icon { grid-row:1/3; width:31px; height:31px; display:grid; place-items:center; align-self:center; border:1px solid rgba(125,231,255,.11); border-radius:9px; background:rgba(125,231,255,.045); color:rgba(139,220,241,.68); font-size:15px; }
+    .cp-action-grid b { align-self:end; font-size:10px; font-weight:680; }
+    .cp-action-grid small { margin-top:3px; color:rgba(175,198,211,.40); font-size:9px; }
+    .cp-selected-card { display:flex; align-items:center; gap:14px; margin-top:12px; padding:13px 15px; border:1px solid rgba(255,255,255,.06); border-radius:15px; background:rgba(1,6,11,.22); }
+    .cp-selected-preview { position:relative; width:68px!important; height:68px!important; flex:none; display:grid; place-items:center; overflow:hidden; border-style:solid; }
+    .cp-selected-preview .pf-thumb-img { position:absolute; inset:0; background-repeat:no-repeat; }
+    .cp-selected-preview .cp-selected-series-car { width:62px; max-width:none; height:auto; object-fit:contain; }
+    .cp-selected-preview > span { color:rgba(255,255,255,.23); font-size:20px; font-weight:700; }
+    .cp-selected-info { flex:1; min-width:0; }
+    .cp-selected-info p { margin:0 0 9px; color:rgba(180,201,214,.45); font-size:9px; }
+    .cp-inline-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:10px; }
+    .cp-selected-info .cp-inline-actions { margin-top:0; }
+    .cp-pass, .cp-fail, .cp-icon-button { height:31px; padding:0 10px; border-radius:8px; cursor:pointer; font-size:9px; font-weight:800; }
+    .cp-pass { border:1px solid rgba(104,239,174,.18); background:rgba(104,239,174,.08); color:#82eeb7; }
+    .cp-fail { border:1px solid rgba(255,124,140,.17); background:rgba(255,124,140,.07); color:#ff96a2; }
+    .cp-pass kbd, .cp-fail kbd { margin-left:6px; }
+    .cp-icon-button { width:31px; padding:0; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); color:#cfe2ee; }
+    .cp-tip { margin-top:13px; text-align:center; color:rgba(165,190,205,.34); font-size:8px; }
+
+    .cp-section-title { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:2px 1px 15px; }
+    .cp-status-pill, .cp-count-badge { flex:none; display:flex; align-items:center; gap:5px; padding:6px 8px; border:1px solid rgba(255,255,255,.08); border-radius:8px; color:rgba(175,198,212,.45); background:rgba(255,255,255,.025); font-size:8px; font-weight:800; letter-spacing:.1em; }
+    .cp-status-pill i { width:5px; height:5px; border-radius:50%; background:#71808a; }
+    .cp-status-pill.on { border-color:rgba(104,239,174,.16); color:rgba(104,239,174,.72); background:rgba(104,239,174,.05); }
+    .cp-status-pill.on i { background:#68efae; box-shadow:0 0 8px rgba(104,239,174,.5); }
+    .cp-shorts-master { display:flex; align-items:center; gap:20px; padding:20px; border:1px solid rgba(255,255,255,.065); border-radius:17px; background:linear-gradient(135deg,rgba(255,255,255,.035),rgba(255,255,255,.012)); }
+    .cp-shorts-master.active { border-color:rgba(125,231,255,.15); background:radial-gradient(circle at 10% 50%,rgba(77,181,217,.12),transparent 37%),rgba(255,255,255,.018); }
+    .cp-shorts-master-copy { flex:1; }
+    .cp-shorts-master-copy .cp-primary { margin-top:13px; }
+    .cp-phone { width:64px; height:104px; flex:none; padding:7px; border:1px solid rgba(125,231,255,.25); border-radius:12px; background:rgba(3,11,18,.50); box-shadow:inset 0 0 20px rgba(125,231,255,.035); }
+    .cp-phone > div { display:flex; align-items:center; justify-content:center; gap:2px; height:100%; }
+    .cp-phone span { width:6px; height:6px; flex:none; border:1px solid rgba(125,231,255,.52); border-radius:50%; background:rgba(125,231,255,.10); }
+    .cp-mini-stats { display:flex; gap:7px; margin:10px 0; }
+    .cp-mini-stats span { flex:1; padding:9px; text-align:center; border:1px solid rgba(255,255,255,.05); border-radius:9px; background:rgba(255,255,255,.018); color:rgba(174,198,212,.45); font-size:9px; }
+    .cp-mini-stats b { margin-right:3px; color:#bceefa; font-size:11px; }
+    .cp-control-card { margin-top:10px; padding:15px; border:1px solid rgba(255,255,255,.06); border-radius:14px; background:rgba(1,6,11,.20); }
+    .cp-control-title { display:flex; align-items:center; gap:10px; margin-bottom:11px; }
+    .cp-control-title > span { width:27px; height:27px; flex:none; display:grid; place-items:center; border:1px solid rgba(125,231,255,.12); border-radius:8px; background:rgba(125,231,255,.04); color:rgba(125,211,236,.60); font-size:9px; font-weight:750; }
+    .cp-control-title b { display:block; color:rgba(225,238,246,.78); font-size:11px; font-weight:680; }
+    .cp-control-title small { display:block; margin-top:3px; color:rgba(172,195,209,.40); font-size:9px; line-height:1.35; }
+    .cp-segmented { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:4px; border-radius:10px; background:rgba(255,255,255,.025); }
+    .cp-segmented button { height:31px; border:1px solid transparent; border-radius:7px; background:transparent; color:rgba(191,211,223,.53); font-size:9px; cursor:pointer; }
+    .cp-segmented button:hover { border-color:rgba(125,231,255,.13); background:rgba(125,231,255,.06); color:#c8f4ff; }
+    .cp-segmented button.active { border-color:rgba(125,231,255,.22); background:rgba(125,231,255,.10); color:#dff8ff; }
+    .cp-segmented.cp-two { grid-template-columns:repeat(2,1fr); margin-bottom:8px; }
+    .cp-segmented.cp-six { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    .cp-segmented.cp-six button { min-width:0; font-size:10px; }
+    .cp-two-controls { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
+    .cp-two-controls label, .cp-range-label { color:rgba(174,197,211,.48); font-size:9px; }
+    .cp-two-controls label b, .cp-range-label b { float:right; color:rgba(191,226,237,.64); font-weight:600; }
+    input[type="range"] { accent-color:#7de7ff; }
+    .cp-two-controls input, .cp-range-label input { width:100%; height:3px; margin-top:10px; }
+    .cp-range-label { display:block; margin-top:13px; }
+    .cp-check-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .cp-check-grid label { display:flex; align-items:center; gap:8px; min-height:33px; padding:7px 9px; border:1px solid rgba(255,255,255,.05); border-radius:8px; background:rgba(255,255,255,.02); color:rgba(197,215,226,.58); font-size:9px; cursor:pointer; }
+    .cp-check-grid input { position:absolute; opacity:0; pointer-events:none; }
+    .cp-check-grid label > span { width:13px; height:13px; flex:none; border:1px solid rgba(164,196,213,.25); border-radius:4px; background:rgba(0,0,0,.18); }
+    .cp-check-grid input:checked + span { border-color:#7de7ff; background:#7de7ff; box-shadow:inset 0 0 0 3px #17313e; }
+    .cp-record-card { margin-top:10px; padding:16px; border:1px solid rgba(104,239,174,.10); border-radius:14px; background:linear-gradient(120deg,rgba(104,239,174,.04),rgba(125,231,255,.025)); }
+    .cp-record-card .cp-primary { margin-top:12px; }
+    .cp-record-card .cp-text-button { margin-left:12px; }
+    .cp-empty-guide { display:flex; align-items:center; justify-content:center; gap:10px; padding:19px 8px 4px; color:rgba(172,195,209,.38); }
+    .cp-empty-guide > div { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:8px; }
+    .cp-empty-guide b { width:24px; height:24px; display:grid; place-items:center; border:1px solid rgba(125,231,255,.12); border-radius:50%; color:rgba(125,211,236,.53); font-size:9px; }
+    .cp-empty-guide i { width:25px; height:1px; margin-bottom:18px; background:rgba(255,255,255,.06); }
+
+    .cp-path-note { margin:4px 0 10px; color:rgba(173,196,210,.40); font-size:9px; }
+    .cp-gallery { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; max-height:220px; overflow:auto; }
+    .cp-gallery button { min-width:0; padding:5px; border:1px solid rgba(255,255,255,.06); border-radius:9px; background:rgba(255,255,255,.025); cursor:pointer; }
+    .cp-gallery button:hover { border-color:rgba(125,231,255,.28); background:rgba(125,231,255,.06); }
+    .cp-gallery img { display:block; width:100%; height:62px; object-fit:contain; }
+    .cp-gallery span { display:block; overflow:hidden; margin-top:4px; color:rgba(189,208,219,.45); font-size:7px; text-overflow:ellipsis; white-space:nowrap; }
+    .cp-gallery button { position:relative; }
+    .cp-gallery button.cp-user { border-color:rgba(104,239,174,.20); }
+    .cp-gallery button.cp-err { border-color:rgba(255,124,140,.32); background:rgba(255,124,140,.05); }
+    .cp-gallery button.cp-err img { opacity:.22; }
+    .cp-gallery button.cp-loading img { opacity:.45; }
+    .cp-gallery .cp-tag { position:absolute; top:4px; left:4px; padding:1px 4px; border-radius:4px; background:rgba(104,239,174,.88); color:#05261a; font-size:6px; font-style:normal; font-weight:800; letter-spacing:.04em; }
+    .cp-upload { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; overflow:hidden; cursor:pointer; }
+    .cp-upload input[type="file"] { position:absolute; top:0; left:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; z-index:2; }
+    .cp-steps { margin:11px 0 0; padding-left:16px; color:rgba(180,202,215,.52); font-size:9px; line-height:1.6; }
+    .cp-steps b { color:rgba(225,238,246,.78); }
+    .cp-steps code { color:#bfefff; font-size:8.5px; word-break:break-all; }
+    .cp-note-ok { color:#8ce9bb; } .cp-note-warn { color:#ffd185; } .cp-note-info { color:#aeeeff; } .cp-note-busy { color:#ffe08a; }
+    .cp-empty-media { display:flex; flex-direction:column; align-items:center; padding:20px 10px; border:1px dashed rgba(255,255,255,.07); border-radius:10px; text-align:center; }
+    .cp-empty-media > b { color:rgba(125,211,236,.28); font-size:25px; font-weight:400; }
+    .cp-empty-media > span { margin-top:6px; color:rgba(188,207,219,.48); font-size:10px; }
+    .cp-empty-media > small { margin-top:4px; color:rgba(172,194,207,.30); font-size:8px; }
+    .cp-backup textarea { flex:1; min-width:0; padding:9px 10px; border:1px solid rgba(255,255,255,.07); border-radius:9px; outline:none; background:rgba(0,0,0,.19); color:#dcebf3; font-size:10px; }
+    .cp-backup textarea:focus { border-color:rgba(125,231,255,.24); }
+    .cp-storage-line { display:flex; gap:6px; flex-wrap:wrap; }
+    .cp-storage-line span { padding:5px 7px; border-radius:6px; background:rgba(255,255,255,.03); color:rgba(181,202,215,.43); font-size:8px; }
+    .cp-backup { display:flex; flex-direction:column; gap:7px; margin-top:8px; padding-top:10px; border-top:1px solid rgba(255,255,255,.05); }
+    .cp-backup textarea { width:100%; min-height:70px; resize:vertical; }
+    .cp-danger-zone { display:flex; align-items:center; gap:7px; margin-top:12px; padding:12px 14px; border:1px solid rgba(255,124,140,.08); border-radius:12px; background:rgba(255,124,140,.025); }
+    .cp-danger-zone > div { flex:1; }
+    .cp-danger-zone b { display:block; color:rgba(236,207,212,.63); font-size:10px; }
+    .cp-danger-zone small { display:block; margin-top:3px; color:rgba(196,166,173,.34); font-size:8px; }
+    .cp-danger-zone button { padding:7px 9px; border:1px solid rgba(255,124,140,.10); border-radius:8px; background:rgba(255,124,140,.045); color:rgba(255,155,166,.58); font-size:8px; cursor:pointer; }
+    .cp-danger-zone button.armed { color:#fff; background:rgba(255,80,100,.25); }
+
+    .cp-stepper { display:flex; align-items:center; gap:6px; margin-top:7px; }
+    .cp-stepper input { flex:1; min-width:0; }
+    .cp-stepper button { width:28px; height:28px; flex:none; border:1px solid rgba(255,255,255,.08); border-radius:7px; background:rgba(255,255,255,.04); color:#cde4ef; cursor:pointer; }
+    .cp-diagnostics > div { display:flex; justify-content:space-between; gap:15px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.045); color:rgba(170,194,208,.46); font-size:9px; }
+    .cp-diagnostics > div > b { color:rgba(213,229,238,.67); font-weight:600; text-align:right; word-break:break-word; }
+    .cp-diagnostics .ok { color:#78dcae!important; } .cp-diagnostics .warn { color:#ffd185!important; }
+    .cp-diagnostics .cp-diag-actions { justify-content:flex-start; border:0; }
+
+    /* Restyle existing controls only inside the H panel. */
+    .cp-panel .pf-label { margin-bottom:11px; color:rgba(157,198,218,.52); font-size:9px; letter-spacing:.14em; }
+    .cp-panel .pf-grid { gap:9px; }
+    .cp-panel .pf-card, .cp-panel .pf-editor { border:1px solid rgba(255,255,255,.06); border-radius:12px; background:rgba(255,255,255,.024); }
+    .cp-panel .pf-card { padding:11px; }
+    .cp-panel .pf-card .mini { color:rgba(177,200,214,.47); font-size:10px; }
+    .cp-panel .pf-card input[type="text"], .cp-panel .pf-card input[type="number"], .cp-panel .pf-card select { margin-top:6px; padding:8px 9px; border:1px solid rgba(255,255,255,.07); border-radius:8px; background:rgba(0,0,0,.19); color:#dcebf3; font-size:11px; }
+    .cp-panel .pf-btn { min-height:34px; padding:8px 11px; border:1px solid rgba(255,255,255,.075); border-radius:9px; background:rgba(255,255,255,.04); color:rgba(218,232,241,.68); font-size:10px; box-shadow:none; }
+    .cp-panel .pf-btn:hover { border-color:rgba(125,231,255,.20); background:rgba(125,231,255,.07); color:#fff; }
+    .cp-panel .pf-btn.active { border-color:rgba(125,231,255,.20); background:rgba(80,177,209,.15); color:#c7f5ff; }
+    .cp-panel .pf-btn.green { border-color:rgba(104,239,174,.16); background:rgba(104,239,174,.10); color:#8ce9bb; }
+    .cp-panel .pf-btn.red { border-color:rgba(255,124,140,.14); background:rgba(255,124,140,.08); color:#ff9aa5; }
+    .cp-panel .pf-btn.orange { border-color:rgba(125,231,255,.16); background:rgba(125,231,255,.10); color:#aeeeff; }
+    .cp-panel .pf-toggle { color:rgba(196,214,225,.57); font-size:10px; }
+    .cp-panel .pf-note { color:rgba(174,196,210,.40); font-size:9px; }
+    .cp-panel .pf-input, .cp-panel .pf-textarea { border:1px solid rgba(255,255,255,.07); border-radius:8px; background:rgba(0,0,0,.19); color:#dcebf3; }
+    .cp-panel .pf-editor { grid-template-columns:110px 1fr; padding:11px; }
+    .cp-panel .pf-thumb-live { width:100px!important; height:100px!important; }
+    .cp-panel .pf-editor-title { color:rgba(226,238,246,.75); font-size:12px; }
+    .cp-panel .pf-preset { background:rgba(255,255,255,.025); }
+    .cp-panel .pf-pop { background:#101923; border-color:rgba(125,231,255,.15); }
+    .cp-reset-help { color:rgba(174,196,210,.40); font-size:9px; }
+
+    /* Series 6 preset workspace (panel only; the standard Shorts HUD is unchanged). */
+    .cp-series-hero { overflow:hidden; margin-top:15px; padding:13px 14px 14px; border:1px solid rgba(125,231,255,.10); border-radius:14px; background:linear-gradient(145deg,rgba(62,130,161,.10),rgba(255,255,255,.018) 58%,rgba(244,91,213,.035)); }
+    .cp-series-hero.active { border-color:rgba(104,239,174,.19); }
+    .cp-series-preview { height:66px; display:flex; align-items:flex-end; justify-content:center; gap:9px; padding:4px 4px 9px; border-bottom:1px solid rgba(255,255,255,.065); }
+    .cp-series-preview img { display:block; max-width:none; height:auto; object-fit:contain; }
+    .cp-series-hero-copy { padding:11px 1px 10px; }
+    .cp-series-hero-copy h3 { margin:4px 0 5px; color:#edf8ff; font-size:18px; letter-spacing:-.025em; }
+    .cp-series-hero-copy p { margin:0; color:rgba(185,208,222,.52); font-size:10px; line-height:1.5; }
+    .cp-series-hero > .cp-primary { width:100%; }
+    .cp-series-preset-gallery { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .cp-series-preset-card { min-width:0; margin:0; padding:11px 12px; text-align:left; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:rgba(255,255,255,.022); color:#fff; cursor:pointer; transition:.17s ease; }
+    .cp-series-preset-card:hover { transform:translateY(-1px); border-color:rgba(125,231,255,.20); background:rgba(125,231,255,.045); }
+    .cp-series-preset-card.selected { border-color:rgba(125,231,255,.38); background:linear-gradient(145deg,rgba(125,231,255,.10),rgba(115,157,235,.055)); box-shadow:inset 0 0 0 1px rgba(125,231,255,.045); }
+    .cp-series-preset-thumb { display:block; width:100%; height:55px; margin:7px 0 3px; object-fit:contain; pointer-events:none; }
+    .cp-series-preset-gallery .cp-series-colors { margin:5px 0 7px; }
+    .cp-series-preset-gallery .cp-series-preset-meta { justify-content:space-between; gap:5px; }
+    .cp-series-preset-gallery .cp-series-preset-meta span:before { display:none; }
+    .cp-series-preset-top, .cp-series-preset-top > div, .cp-series-preset-meta { display:flex; align-items:center; }
+    .cp-series-preset-top { justify-content:space-between; gap:10px; }
+    .cp-series-preset-top > div { gap:9px; color:#e6f3fb; font-size:12px; }
+    .cp-preset-number { display:grid; place-items:center; width:25px; height:25px; border:1px solid rgba(125,231,255,.15); border-radius:8px; background:rgba(125,231,255,.06); color:#9eeeff; font-size:9px; }
+    .cp-test-badge { padding:4px 7px; border-radius:99px; background:rgba(255,209,133,.07); color:rgba(255,209,133,.66); font-size:7px; font-weight:800; letter-spacing:.10em; }
+    .cp-series-colors { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:11px 0 9px; }
+    .cp-series-colors i { height:4px; border-radius:99px; opacity:.88; }
+    .cp-series-preset-meta { gap:14px; color:rgba(174,198,211,.43); font-size:8px; }
+    .cp-series-preset-meta span:before { content:'·'; margin-right:5px; color:rgba(125,231,255,.50); }
+    .cp-series-settings { margin-top:11px; }
+    .cp-series-active-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 13px; border:1px solid rgba(125,231,255,.10); border-radius:12px; background:rgba(125,231,255,.035); }
+    .cp-series-active-card h3 { margin:4px 0 0; color:#f2f9ff; font-size:16px; letter-spacing:.01em; }
+    .cp-series-active-card .cp-inline-actions { flex:none; margin:0; }
+    .cp-series-slot-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:9px 0; }
+    .cp-series-slot-grid button { position:relative; min-width:0; height:34px; display:flex; align-items:center; gap:7px; padding:0 10px; border:1px solid rgba(255,255,255,.06); border-radius:9px; background:rgba(255,255,255,.022); color:rgba(196,215,227,.55); font-size:8px; font-weight:800; letter-spacing:.06em; cursor:pointer; }
+    .cp-series-slot-grid button:hover, .cp-series-slot-grid button.selected { border-color:rgba(125,231,255,.20); background:rgba(125,231,255,.065); color:#dff8ff; }
+    .cp-series-slot-grid button > i { flex:none; width:7px; height:7px; border-radius:50%; }
+    .cp-series-slot-grid button > b { margin-left:auto; font-size:12px; }
+    .cp-series-slot-grid .pass { color:#68ffa4; } .cp-series-slot-grid .fail { color:#ff6262; }
+    .cp-series-tools { display:flex; align-items:center; gap:7px; margin-top:11px; }
+    .cp-series-tools .cp-primary { flex:1; min-height:34px; padding:8px 10px; font-size:10px; }
+    .cp-series-tools .pf-btn:disabled { opacity:.32; cursor:default; }
+    .cp-series-standard { width:100%; display:flex; justify-content:space-between; gap:10px; margin-top:9px; padding:11px 12px; border:1px solid rgba(255,255,255,.06); border-radius:10px; background:transparent; color:rgba(195,215,227,.55); font-size:10px; cursor:pointer; }
+    .cp-series-standard span { color:rgba(125,231,255,.50); }
+    .cp-series-standard:hover { border-color:rgba(125,231,255,.16); color:#e2f6ff; }
+    .cp-series-manual { margin-top:13px; padding-top:11px; border-top:1px solid rgba(255,255,255,.055); }
+    .cp-series-manual-head { display:flex; align-items:center; justify-content:space-between; gap:10px; color:rgba(174,196,210,.42); font-size:8px; letter-spacing:.08em; }
+    .cp-series-manual-head b { color:#bfefff; font-size:9px; letter-spacing:.03em; }
+    .cp-series-appearance-note { margin-top:10px; color:rgba(174,196,210,.40); font-size:8px; line-height:1.45; }
+    .cp-series-note { margin:12px 0 2px; color:rgba(174,196,210,.38); font-size:9px; line-height:1.45; text-align:center; }
+
+    @media (max-width:720px) {
+      .pf-root .cp-panel { width:calc(100vw - 20px)!important; max-height:calc(100vh - 130px)!important; }
+      .cp-nav { grid-template-columns:repeat(3,1fr); }
+      .cp-feature-card { grid-template-columns:46px 1fr; }
+      .cp-feature-card > .cp-primary { grid-column:1/3; }
+      .cp-panel .cp-subtitle { display:none; }
+      .cp-gallery { grid-template-columns:repeat(3,1fr); }
+    }
+
+  </style>
+
+
+  <!-- v5.9.7: X/✓ i madh mes ekranit U HOQ KREJT (s'ka ma efekt full-screen).
+       PASS/FAIL duket vetem te rrumullakat: unaza + shenja brenda rrethit. -->
+
+  <!-- ===== GUIDAT PER SHORTS 9:16 (v2.1) ===== -->
+  <div class="pf-guides" ng-if="cfg.guidesOn">
+    <div class="pf-guide-frame" ng-style="guideFrameStyle()"></div>
+    <div class="pf-guide-v" ng-if="cfg.guideCenterV" ng-style="guideVStyle()"></div>
+    <div class="pf-guide-h" ng-if="cfg.guideCenterH" ng-style="guideHStyle()"></div>
+    <div ng-if="cfg.guideThirds">
+      <div class="pf-guide-third-v" ng-style="guideThirdStyle('v',1)"></div>
+      <div class="pf-guide-third-v" ng-style="guideThirdStyle('v',2)"></div>
+      <div class="pf-guide-third-h" ng-style="guideThirdStyle('h',1)"></div>
+      <div class="pf-guide-third-h" ng-style="guideThirdStyle('h',2)"></div>
+    </div>
+    <div class="pf-shorts-safe pf-shorts-safe-right" ng-if="cfg.shortsMode && cfg.shortsSafeAreas" ng-style="shortsSafeRightStyle()"><span>YT ACTIONS</span></div>
+    <div class="pf-shorts-safe pf-shorts-safe-bottom" ng-if="cfg.shortsMode && cfg.shortsSafeAreas" ng-style="shortsSafeBottomStyle()"><span>CAPTION / TITLE SAFE AREA</span></div>
+    <div class="pf-guide-label" ng-style="guideLabelStyle()">{{guideLabel()}}</div>
+  </div>
+
+
+  <!-- v5.3.2: as flash i kuq, as vignette, as popup "-%" — dramaja mbetet brenda HUD-it -->
+
+
+
+  <!-- Series 6 është HUD-i i vet: Shorts standard zgjedh 1–6 rrathë në një rresht. -->
+  <div class="pf-series-hud" ng-if="cfg.series6Mode && vehiclesVisible()" ng-style="seriesHudStyle()">
+    <div class="pf-series-row">
+      <div class="pf-series-slot" ng-repeat="slot in seriesSlots track by $index"
+           ng-class="{'is-selected':selected === $index, 'state-pass':cfg.items[$index].state === 'pass', 'state-fail':cfg.items[$index].state === 'fail'}"
+           ng-style="seriesSlotStyle($index)" ng-click="select($index)" title="{{slot.label}}">
+        <img class="pf-series-car" ng-src="{{slot.image}}" ng-style="seriesImageStyle(slot, $index)" alt="{{slot.label}}" draggable="false">
+        <div ng-if="cfg.showMarks && cfg.items[$index].state === 'pass'" class="pf-series-mark pass" ng-style="seriesMarkStyle($index)" aria-label="PASS">
+          <svg class="pf-series-mark-svg" viewBox="0 0 100 100" aria-hidden="true"><path class="pf-svg-mark-outline" ng-style="seriesMarkSvgOutline($index)" d="M18 52 L40 74 L83 27"></path><path class="pf-svg-mark-line" d="M18 52 L40 74 L83 27"></path></svg>
+        </div>
+        <div ng-if="cfg.showMarks && cfg.items[$index].state === 'fail'" class="pf-series-mark fail" ng-style="seriesMarkStyle($index)" aria-label="FAIL">
+          <svg class="pf-series-mark-svg" viewBox="0 0 100 100" aria-hidden="true"><path class="pf-svg-mark-outline" ng-style="seriesMarkSvgOutline($index)" d="M25 25 L75 75 M75 25 L25 75"></path><path class="pf-svg-mark-line" d="M25 25 L75 75 M75 25 L25 75"></path></svg>
+        </div>
+      </div>
+    </div>
+    <div class="pf-series-active" ng-style="seriesTitleStyle()">{{seriesActiveTitle()}}</div>
+  </div>
+
+  <div class="pf-hud" ng-if="vehiclesVisible() && !cfg.series6Mode" ng-style="hudStyle()">
+    <div ng-repeat="item in cfg.items track by $index" ng-if="circleVisible($index) && (cfg.shortsMode || item.enabled !== false)" style="display:flex; align-items:center;">
+      <!-- kolone: rrethi siper, kostoja poshte tij (jashte .pf-item sepse ai ka overflow:hidden) -->
+      <div class="pf-item-col">
+        <div class="pf-item-wrap">
+        <div ng-class="stateClass(item, $index)" ng-style="itemStyle(item)" ng-click="select($index)">
+          <div ng-if="item.image" class="pf-item-image" ng-style="imageBgStyle(item)"></div>
+          <div ng-if="!item.image && circleLogo(item)" class="pf-item-logo" ng-style="logoStyle(item)"></div>
+          <div ng-if="!item.image && circleBadge(item)" class="pf-item-badge" ng-style="badgeStyle()">{{circleBadge(item)}}</div>
+          <div ng-if="!item.image && !circleBadge(item) && !cfg.circlesClean" class="placeholder">{{item.label || ('Makina ' + ($index+1))}}</div>
+          <div ng-if="cfg.showLabels && !cfg.circlesClean" class="pf-item-label" ng-style="labelStyle()">{{item.label}}</div>
+        </div>
+          <div ng-if="cfg.showMarks && item.state === 'pass'" class="pf-mark pass" ng-class="markPosClass()" ng-style="markStyle()" aria-label="PASS">
+            <svg class="pf-mark-svg" viewBox="0 0 100 100" aria-hidden="true"><path class="pf-svg-mark-outline" ng-style="markSvgOutline()" d="M18 52 L40 74 L83 27"></path><path class="pf-svg-mark-line" d="M18 52 L40 74 L83 27"></path></svg>
+          </div>
+          <div ng-if="cfg.showMarks && item.state === 'fail'" class="pf-mark fail" ng-class="markPosClass()" ng-style="markStyle()" aria-label="FAIL">
+            <svg class="pf-mark-svg" viewBox="0 0 100 100" aria-hidden="true"><path class="pf-svg-mark-outline" ng-style="markSvgOutline()" d="M25 25 L75 75 M75 25 L25 75"></path><path class="pf-svg-mark-line" d="M25 25 L75 75 M75 25 L25 75"></path></svg>
+          </div>
+        </div>
+        
+      </div>
+      <div class="pf-arrow" ng-if="cfg.showArrows && $index < cfg.items.length - 1">→</div>
+    </div>
+  </div>
+
+  <button class="pf-mini-open" ng-if="!cfg.showPanel && cfg.showMiniButton" ng-click="openPanel()" title="Open HUD panel">⚙</button>
+
+  <div class="pf-panel cp-panel" ng-if="cfg.showPanel" ng-style="panelStyle()">
+    <div class="pf-header cp-header" ng-mousedown="startPanelDrag($event)">
+      <div class="cp-brand-mark" aria-hidden="true"><span>C</span></div>
+      <div class="cp-brand-copy">
+        <div class="cp-eyebrow">CREATOR WORKSPACE <span class="cp-live-dot"></span></div>
+        <div class="pf-title cp-title">CreatorPack <span>Studio</span> <em>v{{modVersion}}</em></div>
+        <div class="pf-sub cp-subtitle">Kontrollo rrethet. Kompozo Shorts. Krijo pa distraksione.</div>
+      </div>
+      <button class="pf-close cp-close" ng-click="togglePanel()" title="Mbyll panelin (H)" aria-label="Mbyll">×</button>
+    </div>
+    <div class="cp-nav" role="tablist">
+      <button ng-class="{active:ui.tab==='kryesore'}" ng-click="setTab('kryesore')"><span>⌂</span>Kryesore</button>
+      <button ng-class="{active:ui.tab==='shorts'}" ng-click="setTab('shorts')"><span>▯</span>Shorts</button>
+      <button ng-class="{active:ui.tab==='series'}" ng-click="setTab('series')"><span>↗</span>Series</button>
+      <button ng-class="{active:ui.tab==='makinat'}" ng-click="setTab('makinat')"><span>◉</span>Rrethet</button>
+      <button ng-class="{active:ui.tab==='pamja'}" ng-click="setTab('pamja')"><span>✦</span>Stili</button>
+      <button ng-class="{active:ui.tab==='fotot'}" ng-click="setTab('fotot')"><span>▧</span>Fotot</button>
+      <button ng-class="{active:ui.tab==='tjera'}" ng-click="setTab('tjera')"><span>•••</span>Më shumë</button>
+    </div>
+    <div class="cp-body">
+        <div class="pf-section cp-home" ng-show="ui.tab==='kryesore'">
+      <div class="cp-welcome">
+        <div>
+          <div class="cp-kicker">WORKSPACE I GATSHËM</div>
+          <h2>Krijo. Shëno. Publiko.</h2>
+          <p>Gjithçka që të duhet për serinë tënde të makinave, në një panel.</p>
+        </div>
+        <div class="cp-ready"><i></i> GATI</div>
+      </div>
+      <div class="cp-stat-grid">
+        <div class="cp-stat"><strong>{{visibleCircleCount()}}</strong><span>RRETHE AKTIVE</span></div>
+        <div class="cp-stat pass"><strong>{{resultCount('pass')}}</strong><span>PASS</span></div>
+        <div class="cp-stat fail"><strong>{{resultCount('fail')}}</strong><span>FAIL</span></div>
+      </div>
+      <div class="cp-feature-card">
+        <div class="cp-feature-icon"><span>9:16</span></div>
+        <div class="cp-feature-copy">
+          <div class="cp-kicker">YOUTUBE SHORTS</div>
+          <h3>Kompozim vertical, pa hamendje.</h3>
+          <p>Zgjidh 1–6 rrathë në një rresht horizontal brenda kornizës 9:16, me zona të sigurta për YouTube.</p>
+        </div>
+        <button class="cp-primary" ng-click="setShortsMode(true); setTab('shorts')">Hap Shorts Studio <b>→</b></button>
+      </div>
+      <div class="cp-section-heading"><span>VEPRIME TË SHPEJTA</span><i></i></div>
+      <div class="cp-action-grid">
+        <button ng-click="setTab('makinat')"><span class="cp-action-icon">◉</span><b>Menaxho rrethet</b><small>Foto, emra dhe rezultate</small></button>
+        <button ng-click="setTab('fotot'); scanImages(false)"><span class="cp-action-icon">▧</span><b>Biblioteka e fotove</b><small>{{photoCount()}} foto të ngarkuara</small></button>
+        <button ng-if="!cfg.shortsMode" ng-click="addItem()"><span class="cp-action-icon">＋</span><b>Shto një rreth</b><small>Zgjero serinë aktuale</small></button>
+        <button ng-click="setTab('series')"><span class="cp-action-icon">↗</span><b>Series Studio · 10 preset-e</b><small>Tiny → Giant, 60 variante</small></button>
+        <button ng-click="cleanCapture()"><span class="cp-action-icon">⌁</span><b>Regjistrim i pastër</b><small>Fsheh panelin dhe guidat</small></button>
+      </div>
+      <div class="cp-selected-card" ng-if="cfg.items[selected]">
+        <div class="cp-selected-preview" ng-style="thumbStyle(cfg.items[selected])">
+          <img ng-if="cfg.series6Mode" class="cp-selected-series-car" ng-src="{{seriesSlots[selected].image}}" alt="{{seriesActiveTitle()}}">
+          <div ng-if="!cfg.series6Mode && cfg.items[selected].image" class="pf-thumb-img" ng-style="thumbImgStyle(cfg.items[selected])"></div>
+          <span ng-if="!cfg.series6Mode && !cfg.items[selected].image">{{selected + 1}}</span>
+        </div>
+        <div class="cp-selected-info">
+          <div class="cp-kicker">RRETHI I ZGJEDHUR · #{{selected + 1}}</div>
+          <h3>{{cfg.series6Mode ? seriesActiveTitle() : (cfg.items[selected].label || 'Makina ' + (selected + 1))}}</h3>
+          <p>{{cfg.items[selected].state === 'pending' ? 'Në pritje të rezultatit' : (cfg.items[selected].state === 'pass' ? 'Shënuar si PASS' : 'Shënuar si FAIL')}}</p>
+          <div class="cp-inline-actions">
+            <button class="cp-pass" ng-click="markState('pass')">✓ PASS <kbd>K</kbd></button>
+            <button class="cp-fail" ng-click="markState('fail')">✕ FAIL <kbd>L</kbd></button>
+            <button class="cp-icon-button" ng-click="next()" title="Rrethi tjetër">→</button>
+          </div>
+        </div>
+      </div>
+      <div class="cp-tip"><span>H</span> hap/mbyll panelin · <span>Ctrl Z</span> zhbën shënimin · <span>V</span> fsheh rrethet</div>
+    </div>
+
+
+    <div class="pf-section cp-shorts" ng-show="ui.tab==='shorts'">
+      <div class="cp-section-title">
+        <div><div class="cp-kicker">VERTICAL COMPOSER</div><h2>Shorts Studio</h2><p>Një kompozim i pastër 9:16 për YouTube Shorts.</p></div>
+        <span class="cp-status-pill" ng-class="{on:cfg.shortsMode && !cfg.series6Mode}"><i></i>{{cfg.series6Mode ? 'SERIES 6' : (cfg.shortsMode ? 'AKTIV' : 'JO AKTIV')}}</span>
+      </div>
+      <div class="cp-shorts-master" ng-class="{active:cfg.shortsMode && !cfg.series6Mode}">
+        <div class="cp-phone"><div><span ng-repeat="shortCount in shortsCountOptions track by shortCount" ng-if="shortCount <= cfg.shortsCircleCount"></span></div></div>
+        <div class="cp-shorts-master-copy">
+          <h3>{{cfg.series6Mode ? 'Series 6 është aktiv.' : (cfg.shortsMode ? (cfg.shortsCircleCount + ' rrathë në rresht. Gati për regjistrim.') : 'Zgjidh kompozimin tënd 1–6')}}</h3>
+          <p ng-if="!cfg.shortsMode && !cfg.series6Mode">Zgjidh numrin e rrathëve më poshtë; Shorts i vendos në një rresht brenda kornizës 9:16.</p>
+          <p ng-if="cfg.series6Mode">Series 6 është HUD veçmas me 6 slot-e fikse. Shorts standard ka numër të zgjedhshëm nga 1 deri në 6.</p>
+          <p ng-if="cfg.shortsMode && !cfg.series6Mode">Ndrysho numrin kurdo. Rrethet që fshihen mbeten të ruajtura me fotot dhe rezultatet; layout-i yt rikthehet kur e fik Shorts.</p>
+          <button ng-if="!cfg.series6Mode" class="cp-primary" ng-click="toggleShorts()">{{cfg.shortsMode ? '✓ Shorts është aktiv — fike' : ('Aktivizo Shorts · ' + cfg.shortsCircleCount + ' rrathë')}}</button>
+          <button ng-if="cfg.series6Mode" class="cp-primary" ng-click="setShortsMode(true)">Aktivizo Shorts standard · {{cfg.shortsCircleCount}} rrathë</button>
+        </div>
+      </div>
+      <div ng-if="!cfg.series6Mode" class="cp-control-card cp-shorts-count">
+        <div class="cp-control-title"><span>01</span><div><b>Sa rrathë dëshiron në Shorts?</b><small>Zgjidh 1–6. Mund ta shtosh ose ta ulësh edhe kur Shorts është aktiv.</small></div></div>
+        <div class="cp-segmented cp-six" role="group" aria-label="Numri i rrathëve në Shorts">
+          <button ng-repeat="shortCount in shortsCountOptions track by shortCount" ng-class="{active:cfg.shortsCircleCount === shortCount}" ng-click="setShortsCircleCount(shortCount)" aria-label="Shfaq {{shortCount}} rrathë">{{shortCount}}</button>
+        </div>
+        <div class="pf-note">Rrethet e fshehura nuk fshihen: fotot, emrat dhe rezultatet ruhen për kur ta rritësh numrin përsëri.</div>
+      </div>
+      <div ng-if="cfg.shortsMode && !cfg.series6Mode" class="cp-shorts-settings">
+        <div class="cp-mini-stats"><span><b>{{visibleCircleCount()}}</b> rrethe</span><span><b>{{visibleCircleCount()}}</b> në rresht</span><span><b>9:16</b> kornizë</span></div>
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>01</span><div><b>Pozicioni i kompozimit</b><small>Mbaj rrethet larg elementeve të YouTube.</small></div></div>
+          <div class="cp-segmented">
+            <button ng-click="shortsPlace('top')">↑ Lart</button>
+            <button ng-click="shortsPlace('center')">◆ Mes</button>
+            <button ng-click="shortsPlace('bottom')">↓ Poshtë</button>
+          </div>
+          <div class="cp-two-controls">
+            <label>Madhësia <b>{{cfg.itemSize}} px</b><input type="range" min="40" max="{{shortsMaxItemSize()}}" step="1" ng-model="cfg.itemSize" ng-change="shortsSizeChanged()"></label>
+            <label>Hapësira <b>{{cfg.gap}} px</b><input type="range" min="0" max="{{shortsMaxGap()}}" step="1" ng-model="cfg.gap" ng-change="shortsGapChanged()"></label>
+          </div>
+        </div>
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>02</span><div><b>Guidat & zonat e sigurta</b><small>Këto janë vetëm ndihmësa vizuale, jo pjesë e videos.</small></div></div>
+          <div class="cp-check-grid">
+            <label><input type="checkbox" ng-model="cfg.guidesOn" ng-change="persist()"><span></span>Korniza 9:16</label>
+            <label><input type="checkbox" ng-model="cfg.shortsSafeAreas" ng-change="persist()"><span></span>Zonat e YouTube</label>
+            <label><input type="checkbox" ng-model="cfg.guideCenterV" ng-change="persist()"><span></span>Vija qendrore</label>
+            <label><input type="checkbox" ng-model="cfg.guideThirds" ng-change="persist()"><span></span>Rregulli i të tretave</label>
+          </div>
+        </div>
+        <div class="cp-record-card">
+          <div><div class="cp-kicker">GATI PËR CAPTURE</div><h3>Fsheh ndihmësat para regjistrimit.</h3><p>Paneli mbyllet dhe guidat fiken. Shtyp <b>H</b> për t'u kthyer këtu.</p></div>
+          <button class="cp-primary" ng-click="cleanCapture()">Regjistrim i pastër <b>→</b></button>
+          <button class="cp-text-button" ng-if="!cfg.guidesOn" ng-click="showShortsGuides()">Rikthe guidat 9:16</button>
+        </div>
+      </div>
+      <div class="cp-empty-guide" ng-if="!cfg.shortsMode">
+        <div><b>1</b><span>Zgjidh 1–6 rrathë</span></div><i></i><div><b>2</b><span>Aktivizo Shorts</span></div><i></i><div><b>3</b><span>Regjistro pa guidat</span></div>
+      </div>
+    </div>
+    <div class="pf-section cp-series" ng-show="ui.tab==='series'">
+      <div class="cp-section-title">
+        <div><div class="cp-kicker">SIZE COMPARISON</div><h2>Series Studio</h2><p>10 preset-e. E njëjta makinë në gjashtë madhësi dhe ngjyra fikse.</p></div>
+        <span class="cp-status-pill" ng-class="{on:cfg.series6Mode}"><i></i>{{cfg.series6Mode ? 'AKTIV' : '10 PRESET-E'}}</span>
+      </div>
+
+      <div class="cp-series-hero" ng-class="{active:cfg.series6Mode}">
+        <div class="cp-series-preview" aria-hidden="true">
+          <img ng-repeat="slot in seriesSlots track by $index" ng-src="{{slot.image}}" ng-style="{width:(20 + ($index * 6)) + 'px'}" alt="">
+        </div>
+        <div class="cp-series-hero-copy">
+          <div class="cp-kicker">{{seriesPresetName()}} · 6 VARIANTE</div>
+          <h3>Tiny → Giant</h3>
+          <p>Rresht transparent, titull sportiv dhe shenja ✓/✕ që përshtaten me çdo veturë.</p>
+        </div>
+        <button class="cp-primary" ng-click="setSeries6Mode(!cfg.series6Mode)">{{cfg.series6Mode ? '✓ Series Studio është aktiv' : 'Aktivizo ' + seriesPresetName() + ' Series'}}</button>
+      </div>
+
+      <div class="cp-section-heading"><span>ZGJIDH PRESET-IN</span><i></i></div>
+      <div class="cp-series-preset-gallery">
+        <button class="cp-series-preset-card" ng-repeat="preset in seriesPresets track by preset.id"
+                ng-class="{selected:cfg.seriesPreset === preset.id}" ng-click="setSeriesPreset(preset.id)">
+          <div class="cp-series-preset-top"><div><span class="cp-preset-number">{{$index + 1}}</span><b>{{preset.name}}</b></div></div>
+          <img class="cp-series-preset-thumb" ng-src="{{preset.slots[3].image}}" alt="{{preset.name}}" draggable="false">
+          <div class="cp-series-colors"><i ng-repeat="slot in preset.slots track by $index" ng-style="{background:slot.color}" title="{{slot.label}}"></i></div>
+          <div class="cp-series-preset-meta"><span>1 model</span><span>6 variante</span></div>
+        </button>
+      </div>
+
+      <div ng-if="cfg.series6Mode" class="cp-series-settings">
+        <div class="cp-series-active-card">
+          <div><div class="cp-kicker">{{seriesPresetName()}} · {{selected + 1}}/6</div><h3>{{seriesActiveTitle()}}</h3></div>
+          <div class="cp-inline-actions">
+            <button class="cp-pass" ng-click="markState('pass')">✓ PASS <kbd>K</kbd></button>
+            <button class="cp-fail" ng-click="markState('fail')">✕ FAIL <kbd>L</kbd></button>
+          </div>
+        </div>
+
+        <div class="cp-series-slot-grid">
+          <button ng-repeat="slot in seriesSlots track by $index" ng-class="{selected:selected === $index}" ng-click="select($index)">
+            <i ng-style="{background:slot.color}"></i><span>{{slot.short}}</span>
+            <b ng-if="cfg.items[$index].state === 'pass'" class="pass">✓</b>
+            <b ng-if="cfg.items[$index].state === 'fail'" class="fail">✕</b>
+          </button>
+        </div>
+
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>01</span><div><b>Pamja & pozicioni</b><small>Shorts brenda 9:16 ose Full Size përgjatë gjithë ekranit.</small></div></div>
+          <div class="cp-segmented cp-two">
+            <button ng-class="{active:cfg.seriesView !== 'full'}" ng-click="setSeriesView('shorts')">▯ Shorts 9:16</button>
+            <button ng-class="{active:cfg.seriesView === 'full'}" ng-click="setSeriesView('full')">↔ Full Size</button>
+          </div>
+          <div class="cp-segmented">
+            <button ng-click="seriesPlace('top')">↑ Lart</button>
+            <button ng-click="seriesPlace('center')">◆ Mes</button>
+            <button ng-click="seriesPlace('bottom')">↓ Poshtë</button>
+          </div>
+          <div class="cp-two-controls">
+            <label>Zhvendosja X <b>{{cfg.seriesOffsetX}} px</b><input type="range" min="-600" max="600" step="1" ng-model="cfg.seriesOffsetX" ng-change="persist()"></label>
+            <label>Zhvendosja Y <b>{{cfg.seriesOffsetY}} px</b><input type="range" min="-500" max="500" step="1" ng-model="cfg.seriesOffsetY" ng-change="persist()"></label>
+          </div>
+          <button class="cp-text-button" ng-click="resetSeriesPosition()">↺ Qendro X / Y</button>
+          <div class="cp-series-appearance-note">Full Size me scale 100% mbush rreshtin nga ana e majtë në të djathtë të ekranit. X/Y e lëvizin pa e kthyer në safe-box.</div>
+        </div>
+
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>02</span><div><b>Makinat në ekran</b><small>Hapësirë e barabartë dhe rregullim manual për secilën makinë.</small></div></div>
+          <div class="cp-two-controls">
+            <label>Hapësira <b>{{cfg.seriesGap}} px</b><input type="range" min="-24" max="36" step="1" ng-model="cfg.seriesGap" ng-change="persist()"></label>
+            <label>Të gjitha · madhësia <b>{{cfg.seriesCarScale}}%</b><input type="range" min="70" max="130" step="1" ng-model="cfg.seriesCarScale" ng-change="persist()"></label>
+          </div>
+          <div class="cp-series-manual">
+            <div class="cp-series-manual-head"><span>RREGULLIM MANUAL</span><b>{{seriesActiveTitle()}}</b></div>
+            <div class="cp-two-controls">
+              <label>Zhvendosja X <b>{{cfg.seriesSlotX[selected]}} px</b><input type="range" min="-60" max="60" step="1" ng-model="cfg.seriesSlotX[selected]" ng-change="persist()"></label>
+              <label>Kjo makinë · madhësia <b>{{cfg.seriesSlotScale[selected]}}%</b><input type="range" min="70" max="130" step="1" ng-model="cfg.seriesSlotScale[selected]" ng-change="persist()"></label>
+            </div>
+            <button class="cp-text-button" ng-click="resetSeriesSelected()">↺ Rikthe vetëm këtë makinë</button>
+          </div>
+          <div class="cp-series-appearance-note">Zgjidh TINY, SMALL, MEDIUM, NORMAL, BIG ose GIANT më lart dhe rregulloje veçmas. Hapësira negative i afroan, ajo positive i largon.</div>
+        </div>
+
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>03</span><div><b>Titulli aktiv</b><small>Madhësia dhe outline-i i zi i tekstit sportiv.</small></div></div>
+          <div class="cp-two-controls">
+            <label>Madhësia e titullit <b>{{cfg.seriesTitleSize}}%</b><input type="range" min="70" max="140" step="1" ng-model="cfg.seriesTitleSize" ng-change="persist()"></label>
+            <label>Outline i zi <b>{{cfg.seriesTitleOutline}} px</b><input type="range" min="0" max="5" step="0.5" ng-model="cfg.seriesTitleOutline" ng-change="persist()"></label>
+          </div>
+          <button class="cp-text-button" ng-click="resetSeriesAppearance()">↺ Rikthe të gjithë pamjen</button>
+        </div>
+
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>04</span><div><b>Shenjat ✓/✕</b><small>Auto-fit jo-linear sipas klasës së veturës, plus kontroll manual.</small></div></div>
+          <div class="cp-check-grid">
+            <label><input type="checkbox" ng-model="cfg.seriesMarkAuto" ng-change="persist()"><span></span>Përshtat automatikisht</label>
+            <label><input type="checkbox" ng-model="cfg.showMarks" ng-change="persist()"><span></span>Shfaq shenjat</label>
+          </div>
+          <label class="cp-range-label">Madhësia manuale e shenjave <b>{{cfg.seriesMarkScale}}%</b><input type="range" min="50" max="200" step="1" ng-model="cfg.seriesMarkScale" ng-change="persist()"></label>
+          <div class="cp-series-appearance-note">Kurva e re e zvogëlon shenjën te TINY dhe e zmadhon gradualisht te BIG/GIANT. Slider-i 50–200% funksionon edhe me Auto; me Auto fikur, të gjitha përdorin të njëjtën madhësi fikse.</div>
+        </div>
+
+        <div class="cp-control-card">
+          <div class="cp-control-title"><span>05</span><div><b>Provimi & regjistrimi</b><small>Auto-advance, undo dhe clean capture përdorin kontrollet ekzistuese.</small></div></div>
+          <div class="cp-check-grid">
+            <label><input type="checkbox" ng-model="cfg.autoAdvance" ng-change="persist()"><span></span>Kalo automatikisht</label>
+            <label><input type="checkbox" ng-model="cfg.guidesOn" ng-change="persist()"><span></span>Korniza 9:16</label>
+          </div>
+          <div class="cp-series-tools">
+            <button class="pf-btn" ng-click="undo()" ng-disabled="!canUndo()">↶ Undo</button>
+            <button class="pf-btn" ng-click="resetStates()">↺ Reset</button>
+            <button class="cp-primary" ng-click="cleanCapture()">Regjistrim i pastër →</button>
+          </div>
+        </div>
+
+        <button class="cp-series-standard" ng-click="setShortsMode(true); setTab('shorts')">Kthehu te Shorts standard <span>{{cfg.shortsCircleCount}} rrathë · një rresht</span></button>
+      </div>
+
+      <div class="cp-empty-guide" ng-if="!cfg.series6Mode">
+        <div><b>1</b><span>Zgjidh preset-in</span></div><i></i><div><b>2</b><span>Shëno me K / L</span></div><i></i><div><b>3</b><span>Regjistro pa panel</span></div>
+      </div>
+      <div class="cp-series-note">Shorts standard është veçmas: zgjidh 1–6 rrathë në një rresht; Series 6 ruan gjashtë slot-et e veta fikse.</div>
+    </div>
+
+    <div class="pf-section" ng-show="ui.tab==='pamja'">
+      <div class="pf-label">Pozicioni &amp; pamja e rretheve</div>
+      <div class="pf-grid">
+        <div class="pf-card">
+          <div class="mini">Pozicioni X i HUD-it</div>
+          <input type="number" ng-model="cfg.positionX" ng-change="persist()" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Pozicioni Y i HUD-it</div>
+          <input type="number" ng-model="cfg.positionY" ng-change="persist()" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Lëviz HUD majtas/djathtas</div>
+          <input class="pf-range" type="range" min="0" max="1600" step="1" ng-model="cfg.positionX" ng-change="persist()" />
+          <div class="mini">X: {{cfg.positionX}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Lëviz HUD lart/poshtë</div>
+          <input class="pf-range" type="range" min="0" max="900" step="1" ng-model="cfg.positionY" ng-change="persist()" />
+          <div class="mini">Y: {{cfg.positionY}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Madhësia e rrethit</div>
+          <input class="pf-range" type="range" min="52" max="190" ng-model="cfg.itemSize" ng-change="persist()" />
+          <div class="mini">{{cfg.itemSize}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Hapësira mes rrathëve</div>
+          <input class="pf-range" type="range" min="0" max="40" ng-model="cfg.gap" ng-change="persist()" />
+          <div class="mini">{{cfg.gap}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Hija e zezë brenda rrethit (0% = transparente)</div>
+          <input class="pf-range" type="range" min="0" max="1" step="0.01" ng-model="cfg.pendingFillOpacity" ng-change="persist()" />
+          <div class="mini">{{(cfg.pendingFillOpacity*100) | number:0}}%</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Dukshmëria e unazës (0% = transparente)</div>
+          <input class="pf-range" type="range" min="0" max="1" step="0.01" ng-model="cfg.pendingOutlineOpacity" ng-change="persist()" />
+          <div class="mini">{{(cfg.pendingOutlineOpacity*100) | number:0}}%</div>
+        </div>
+        <div class="pf-card">
+          <label class="pf-toggle"><input type="checkbox" ng-model="cfg.stateOutlineOn" ng-change="persist()"> Shfaq unazën dhe glow për PASS/FAIL</label>
+          <div class="mini">Çaktivizoje për rrathë transparentë edhe pas markimit; ✓ / ✕ mbeten.</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Zoom për të gjitha fotot</div>
+          <input class="pf-range" type="range" min="0.25" max="1.8" step="0.01" ng-model="cfg.imageScale" ng-change="syncGlobalImageScale()" />
+          <div class="mini">{{(cfg.imageScale*100) | number:0}}%</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Trashësia e outline</div>
+          <input class="pf-range" type="range" min="1" max="8" ng-model="cfg.outlineWidth" ng-change="persist()" />
+          <div class="mini">{{cfg.outlineWidth}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Glow / dritë</div>
+          <input class="pf-range" type="range" min="0" max="30" ng-model="cfg.glow" ng-change="persist()" />
+          <div class="mini">{{cfg.glow}} px</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Madhësia e ✓ / ✕</div>
+          <input class="pf-range" type="range" min="0.35" max="1.25" step="0.01" ng-model="cfg.markSize" ng-change="persist()" />
+          <div class="mini">{{(cfg.markSize*100) | number:0}}%</div>
+        </div>
+
+        <div class="pf-card cp-mark-control">
+          <div class="mini">Glow i ✓ / ✕</div>
+          <div class="cp-stepper"><button ng-click="adjustMarkGlow(-1)">−</button><input type="range" min="0" max="30" step="1" ng-model="cfg.markGlow" ng-change="persist()"><button ng-click="adjustMarkGlow(1)">+</button></div>
+          <div class="mini">{{cfg.markGlow}} px · 0 e fik plotësisht</div>
+        </div>
+        <div class="pf-card cp-mark-control">
+          <div class="mini">Outline i zi ✓ / ✕</div>
+          <div class="cp-stepper"><button ng-click="adjustMarkOutline(-0.2)">−</button><input type="range" min="0" max="4" step="0.2" ng-model="cfg.markOutline" ng-change="persist()"><button ng-click="adjustMarkOutline(0.2)">+</button></div>
+          <div class="mini">{{cfg.markOutline | number:1}} px · 0 pa outline</div>
+        </div>
+
+        <div class="pf-card">
+          <div class="mini">Ku me dalë ✓ / ✕ (të gjitha bashkë levizin)</div>
+          <div class="pf-shape-buttons">
+            <button class="pf-btn" ng-class="{active: (cfg.markPos || 'center') === 'center'}" ng-click="setMarkPos('center')">Në mes</button>
+            <button class="pf-btn" ng-class="{active: cfg.markPos === 'above'}" ng-click="setMarkPos('above')">Mbi rreth ⬆</button>
+            <button class="pf-btn" ng-class="{active: cfg.markPos === 'under'}" ng-click="setMarkPos('under')">Nën rreth ⬇</button>
+          </div>
+          <div class="mini" style="margin-top:6px">Lartë-poshtë: {{cfg.markOffsetY || 0}} px</div>
+          <input class="pf-range" type="range" min="-160" max="160" step="1" ng-model="cfg.markOffsetY" ng-change="persist()">
+          <div class="mini">Majtas-djathtas: {{cfg.markOffsetX || 0}} px</div>
+          <input class="pf-range" type="range" min="-160" max="160" step="1" ng-model="cfg.markOffsetX" ng-change="persist()">
+          <div class="pf-row" style="margin-top:6px">
+            <button class="pf-btn" ng-click="resetMarkOffset()">↺ Kthe në 0</button>
+            <button class="pf-btn green" ng-click="testSound('pass')">▶ Testo ✓ (ka-ching)</button>
+            <button class="pf-btn red" ng-click="testSound('fail')">▶ Testo ✕ (buzzer)</button>
+          </div>
+          <div class="mini" style="margin-top:6px">Volumi zërit ✓/✕: {{(cfg.markSoundVolume * 100) | number:0}}%</div>
+          <input class="pf-range" type="range" min="0" max="1" step="0.05" ng-model="cfg.markSoundVolume" ng-change="persist()">
+          <div class="pf-note" style="margin:0">Zërat vijnë me mod — ✓ = ka-ching, ✕ = wrong-answer buzzer. Nuk duhet të shtosh file audio.</div>
+        </div>
+
+        <div class="pf-card">
+          <div class="mini">PASS/FAIL në ekran</div>
+          <div class="pf-note" style="margin:0">Pa efekt full-screen: PASS/FAIL duket te rrethet me ✓/✕; unaza mund të fiket.</div>
+        </div>
+
+        <div class="pf-card">
+          <div class="mini">Forma</div>
+          <div class="pf-shape-buttons">
+            <button class="pf-btn" ng-class="{active: cfg.circleShape === 'circle'}" ng-click="setShape('circle')">Rreth</button>
+            <button class="pf-btn" ng-class="{active: cfg.circleShape === 'rounded'}" ng-click="setShape('rounded')">Këndore e rrumbullakët</button>
+            <button class="pf-btn" ng-class="{active: cfg.circleShape === 'square'}" ng-click="setShape('square')">Katror</button>
+          </div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Opsione</div>
+          <div class="pf-row">
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.vehiclesOn" ng-change="persist()" ng-disabled="cfg.shortsMode"> Rrethet e makinave <span ng-if="cfg.shortsMode">(fiks në Shorts)</span></label>
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.showArrows" ng-change="persist()"> Shfaq shigjetat mes rrathëve</label>
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.showMarks" ng-change="persist()"> Shfaq ✓ / ✕</label>
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.soundOn" ng-change="persist()"> Zëri</label>
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.showMiniButton" ng-change="persist()"> Mini open button</label>
+            <label class="pf-toggle"><input type="checkbox" ng-model="cfg.useHotkeys" ng-change="persist()"> Provo hotkeys</label>
+          </div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni PASS</div>
+          <input type="text" ng-model="cfg.passKey" ng-change="persist()" maxlength="12" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni FAIL</div>
+          <input type="text" ng-model="cfg.failKey" ng-change="persist()" maxlength="12" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni mbrapa</div>
+          <input type="text" ng-model="cfg.prevKey" ng-change="persist()" maxlength="12" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni para</div>
+          <input type="text" ng-model="cfg.nextKey" ng-change="persist()" maxlength="12" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni reset</div>
+          <input type="text" ng-model="cfg.resetKey" ng-change="persist()" maxlength="12" />
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni rretheve ON/OFF</div>
+          <input type="text" ng-model="cfg.vehiclesKey" ng-change="persist()" maxlength="12" />
+          <div class="pf-note" style="margin-top:6px;">Fsheh/tregon rrumullakat e makinave (lidhje e fuqishme: Options → Controls → «HUD PRO: Toggle vehicles»).</div>
+        </div>
+        <div class="pf-card">
+          <div class="mini">Butoni panelit</div>
+          <input type="text" ng-model="cfg.togglePanelKey" ng-change="persist()" maxlength="12" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GUIDAT PER SHORTS (v2.1) ===== -->
+    
+
+    <!-- ===== SEKSION PREMIUM (v2.0) ===== -->
+    <div class="pf-section" ng-show="ui.tab==='pamja'">
+      <div class="pf-label">Tema</div>
+      <div class="pf-shape-buttons">
+        <button class="pf-btn" ng-class="{active: cfg.theme==='default'}" ng-click="cfg.theme='default'; persist()">Default</button>
+        <button class="pf-btn" ng-class="{active: cfg.theme==='glass'}" ng-click="cfg.theme='glass'; persist()">Glass</button>
+        <button class="pf-btn" ng-class="{active: cfg.theme==='neon'}" ng-click="cfg.theme='neon'; persist()">Neon</button>
+        <button class="pf-btn" ng-class="{active: cfg.theme==='minimal'}" ng-click="cfg.theme='minimal'; persist()">Minimal</button>
+        <button class="pf-btn" ng-class="{active: cfg.theme==='luxury'}" ng-click="cfg.theme='luxury'; persist()">✦ Luxury</button>
+      </div>
+      <div class="pf-note" style="margin-top:7px;">Luxury = Obsidian / Glass, me ndriçim të lehtë gold dhe pamje më clean.</div>
+    </div>
+    <div class="pf-section" ng-show="ui.tab==='pamja'">
+      <div class="pf-label">Densiteti i HUD-it</div>
+      <div class="pf-shape-buttons">
+        <button class="pf-btn" ng-class="{active: cfg.hudDensity==='compact'}" ng-click="cfg.hudDensity='compact'; persist()">Compact</button>
+        <button class="pf-btn" ng-class="{active: cfg.hudDensity==='normal'}" ng-click="cfg.hudDensity='normal'; persist()">Balanced</button>
+        <button class="pf-btn" ng-class="{active: cfg.hudDensity==='spacious'}" ng-click="cfg.hudDensity='spacious'; persist()">Spacious</button>
+      </div>
+      <div class="pf-toggle" style="margin-top:8px;">
+        <label><input type="checkbox" ng-model="cfg.showArrows" ng-change="persist()"> Shigjetat mes makinave</label>
+        <label><input type="checkbox" ng-model="cfg.showLabels" ng-change="persist()"> Emrat e makinave</label>
+      </div>
+    </div>
+
+    <div class="pf-section" ng-show="ui.tab==='pamja'">
+      <div class="pf-label">Renditja</div>
+      <div ng-if="!cfg.shortsMode">
+        <div class="pf-shape-buttons">
+          <button class="pf-btn" ng-class="{active: cfg.layout==='row'}" ng-click="cfg.layout='row'; persist()">Rresht</button>
+          <button class="pf-btn" ng-class="{active: cfg.layout==='grid'}" ng-click="cfg.layout='grid'; persist()">Rrjetë</button>
+          <button class="pf-btn" ng-class="{active: cfg.layout==='column'}" ng-click="cfg.layout='column'; persist()">Kolonë</button>
+        </div>
+        <div class="pf-row" ng-if="cfg.layout==='grid'" style="margin-top:8px;">
+          <span class="pf-note">Kolona: {{cfg.gridCols}}</span>
+          <input class="pf-range" type="range" min="1" max="8" step="1" ng-model="cfg.gridCols" ng-change="persist()">
+        </div>
+      </div>
+      <div class="pf-note" ng-if="cfg.shortsMode && !cfg.series6Mode">Shorts përdor {{cfg.shortsCircleCount}} rrathë në një rresht. Numrin e ndryshon te Shorts Studio.</div>
+      <div class="pf-note" ng-if="cfg.series6Mode">Series përdor një rresht fiks me 6 variante; modeli zgjidhet nga galeria me 10 preset-e.</div>
+    </div>
+
+    
+
+    <!-- ============ v5.2: DRAMA (zë, FX, stream) ============ -->
+    
+
+    
+
+    <div class="pf-section" ng-show="ui.tab==='tjera'">
+      <div class="pf-label">Sjellja</div>
+      <div class="pf-toggle">
+        <label><input type="checkbox" ng-model="cfg.autoAdvance" ng-change="persist()"> Kalo vetë te tjetri pas markimit</label>
+        <label><input type="checkbox" ng-model="cfg.showLabels" ng-change="persist()"> Emrat nën fotot</label>
+      </div>
+      <div class="pf-row" ng-if="cfg.showLabels" style="margin-top:8px;">
+        <span class="pf-note">Madhësia: {{cfg.labelSize}}px</span>
+        <input class="pf-range" type="range" min="8" max="28" step="1" ng-model="cfg.labelSize" ng-change="persist()">
+      </div>
+      <div class="pf-note">Rrethet dhe fotot mbesin në madhësinë e caktuar, pa animacion zmadhimi.</div>
+    </div>
+
+    <div class="pf-section" ng-show="ui.tab==='tjera'">
+      <div class="pf-label">Presets</div>
+      <div class="pf-row">
+        <input class="pf-input" type="text" ng-model="presetName" placeholder="Emri i preset-it">
+        <button class="pf-btn green" ng-click="savePreset()">Ruaj</button>
+      </div>
+      <div class="pf-note" ng-if="!cfg.presets.length" style="margin-top:6px;">Ende s'ka presets. Presets ruajnë stilin, jo fotot.</div>
+      <div class="pf-preset-list">
+        <div class="pf-preset" ng-repeat="p in cfg.presets track by $index">
+          <span class="pf-preset-name">{{p.name}}</span>
+          <button class="pf-btn small" ng-click="loadPreset(p)">Ngarko</button>
+          <button class="pf-btn small red" ng-click="deletePreset(p)">×</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pf-section" ng-show="ui.tab==='tjera'">
+      <div class="pf-label">Export / Import</div>
+      <div class="pf-row">
+        <button class="pf-btn" ng-click="buildExport()">Eksporto stilin</button>
+        <button class="pf-btn" ng-click="exportResults()">Rezultatet (CSV)</button>
+      </div>
+      <textarea class="pf-textarea" ng-model="exportText" rows="4" placeholder="Këtu del teksti i eksportuar — kopjoje."></textarea>
+      <div class="pf-row" style="margin-top:8px;">
+        <button class="pf-btn" ng-click="importText=exportText">↓ Ngjit këtu</button>
+        <button class="pf-btn orange" ng-click="applyImport()">Importo</button>
+      </div>
+      <textarea class="pf-textarea" ng-model="importText" rows="3" placeholder="Ngjit JSON-in këtu për ta importuar."></textarea>
+      <div class="pf-warn" ng-if="storageWarning">{{storageWarning}}</div>
+    </div>
+
+    <div class="pf-section cp-photos" ng-show="ui.tab==='fotot'">
+      <div class="cp-section-title"><div><div class="cp-kicker">MEDIA LIBRARY</div><h2>Fotot & logot</h2><p>Zgjidh rrethin, pastaj kliko foton — ose ngarko një foto tënden.</p></div><span class="cp-count-badge">{{gallery.length}} NE GALERI</span></div>
+      <div class="cp-control-card cp-add-photos">
+        <div class="cp-control-title"><span>＋</span><div><b>Shto fotot e tua</b><small>Rrethi i zgjedhur: #{{selected + 1}} · {{cfg.items[selected].label || ('Makina ' + (selected + 1))}}</small></div></div>
+        <div class="cp-inline-actions">
+          <label class="cp-primary cp-upload" title="Zgjidh PNG / JPG / WEBP nga kompjuteri">
+            <input type="file" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.avif" multiple cp-file-pick="onPickedFiles($files)">⬆ Ngarko nga kompjuteri
+          </label>
+          <button class="cp-secondary" ng-click="openImageFolder()">📂 Hap folderin</button>
+          <button class="cp-secondary" ng-click="scanImages(false)">↻ Rifresko</button>
+        </div>
+        <div class="cp-path-note cp-note-busy" ng-if="uploadBusy">⏳ Duke ngarkuar… ({{uploadBusy}})</div>
+        <div class="cp-path-note cp-note-ok" ng-if="uploadNote && !uploadBusy">{{uploadNote}}</div>
+        <div class="cp-path-note cp-note-info" ng-if="folderNote">{{folderNote}}</div>
+        <ol class="cp-steps">
+          <li><b>Ngarko nga kompjuteri</b>: fotoja shkon në rrethin #{{selected + 1}} dhe ruhet edhe në galeri.</li>
+          <li>Ose <b>Hap folderin</b>, kopjo fotot aty (PNG, JPG, JFIF, WEBP, GIF) dhe kthehu në lojë — galeria i shton vetë.</li>
+          <li>Folderi yt: <code>{{userFolderLabel()}}</code> — është jashtë ZIP-it, prandaj fotot nuk humbin kur e përditëson modin.</li>
+        </ol>
+      </div>
+      <div class="cp-control-card">
+        <div class="cp-control-title"><span>▧</span><div><b>Galeria</b><small>{{galleryInfo || (gallery.length + ' imazhe')}}</small></div></div>
+        <div class="cp-path-note">Një klik e vendos foton në rrethin #{{selected + 1}}.<span ng-if="galleryUserCount"> Fotot e tua janë të parat.</span></div>
+        <div class="cp-inline-actions" style="margin:8px 0">
+          <button class="cp-primary" ng-click="randomizeGalleryImages()" ng-disabled="!gallery.length">🎲 RONDOM · {{visibleCircleCount()}} rrethe</button>
+          <span class="mini">Zgjedh foto të ndryshme nga galeria dhe i shpërndan te rrethet aktive.</span>
+        </div>
+        <div class="cp-path-note cp-note-warn" ng-if="gallerySkipped.length">✗ Këto nuk lexohen nga loja (ruaji si JPG/PNG): {{gallerySkipped.join(', ')}}</div>
+        <div class="cp-gallery" ng-if="gallery.length">
+          <button ng-repeat="g in gallery track by g.path" ng-click="useGalleryImage(g)" title="{{galleryTitle(g)}}" ng-class="{'cp-user': g.user, 'cp-err': g.state==='err', 'cp-loading': g.state==='loading'}"><img ng-src="{{g.src}}" alt="{{g.name}}" loading="lazy" decoding="async" cp-img-events cp-img-error="galleryImgError(g)" cp-img-load="galleryImgLoaded(g)"><i class="cp-tag" ng-if="g.user">E JOTJA</i><span>{{g.name}}</span></button>
+        </div>
+        <div class="cp-empty-media" ng-if="!gallery.length"><b>▧</b><span>{{galleryInfo || 'S’ka imazhe të ngarkuara ende.'}}</span><small>Shtyp “Ngarko nga kompjuteri” ose “Hap folderin”.</small></div>
+      </div>
+      <div class="cp-control-card">
+        <div class="cp-control-title"><span>◆</span><div><b>Logot e markave</b><small>logo_bmw.png ose bmw.png njihet automatikisht.</small></div></div>
+        <div class="cp-check-grid">
+          <label><input type="checkbox" ng-model="cfg.brandLogoOn" ng-change="persist()"><span></span>Logo automatike</label>
+          <label><input type="checkbox" ng-model="cfg.brandBadge" ng-change="persist()"><span></span>Badge pa file</label>
+        </div>
+        <div class="cp-inline-actions">
+          <button class="cp-secondary" ng-click="applyLogoToSelected()">Logo → rrethi #{{selected + 1}}</button>
+          <button class="cp-text-button" ng-click="logoDiag()">Diagnostika</button>
+        </div>
+      </div>
+      <div class="cp-control-card">
+        <div class="cp-control-title"><span>✓</span><div><b>Ruajtja e fotove</b><small>{{photoSaveText()}}</small></div></div>
+        <div class="cp-storage-line"><span>{{photoCount()}} në rrethe</span><span>{{photoSavedKB}} KB arkivë</span><span>{{storageKB()}} KB konfigurim</span></div>
+        <div class="cp-inline-actions">
+          <button class="cp-primary" ng-click="savePhotosNow()">Ruaj tani</button>
+          <button class="cp-secondary" ng-click="verifyPhotos()">Verifiko</button>
+          <button class="cp-secondary" ng-click="compressPhotos(220)">Kompreso</button>
+          <button class="cp-secondary" ng-click="restorePhotos()">Rikthe</button>
+        </div>
+        <button class="cp-text-button" ng-click="photoBackupOpen=!photoBackupOpen">{{photoBackupOpen ? 'Mbyll backup-un' : 'Backup / import fotosh'}}</button>
+        <div ng-if="photoBackupOpen" class="cp-backup">
+          <button class="cp-secondary" ng-click="makePhotoBackup()">Krijo tekst backup</button>
+          <textarea ng-model="photoBackupText" placeholder="Backup-i JSON i fotove"></textarea>
+          <button class="cp-secondary" ng-click="loadPhotoBackup()">Importo backup-un</button>
+        </div>
+      </div>
+      <div class="cp-danger-zone">
+        <div><b>Pastroni median</b><small>Veprimet me dy hapa shmangin fshirjet aksidentale.</small></div>
+        <button ng-click="restoreTrash()">Kthe koshin</button>
+        <button ng-class="{armed:clearArmed}" ng-click="clearAllImages()">{{clearArmed ? 'Konfirmo fshirjen' : 'Fshi fotot'}}</button>
+      </div>
+    </div>
+    <div class="pf-section" ng-show="ui.tab==='makinat'">
+      <div class="pf-label">{{cfg.series6Mode ? 'Series · ' + seriesPresetName() : 'Makinat'}}</div>
+      <div class="cp-series-active-card" ng-if="cfg.series6Mode">
+        <div><div class="cp-kicker">PRESET ME 6 SLOT-E FIKS</div><h3>{{seriesActiveTitle()}}</h3></div>
+        <button class="cp-primary" ng-click="setTab('series')">Hap Series Studio →</button>
+      </div>
+    </div>
+
+    <div class="pf-items" ng-show="ui.tab==='makinat' && !cfg.series6Mode">
+      <div class="pf-editor" ng-repeat="item in cfg.items track by $index" ng-if="circleVisible($index)">
+        <div class="pf-thumb-wrap">
+          <!-- Preview i madh rrethor: e njejta pamje si ne HUD -->
+          <div class="pf-thumb pf-thumb-live"
+               ng-class="{'is-pass': item.state==='pass', 'is-fail': item.state==='fail'}"
+               ng-style="thumbStyle(item)">
+            <div ng-if="item.image" class="pf-thumb-img" ng-style="thumbImgStyle(item)"></div>
+            <span ng-if="!item.image">PNG<br>preview</span>
+            <div ng-if="item.state==='pass'" class="pf-thumb-mark pass">✓</div>
+            <div ng-if="item.state==='fail'" class="pf-thumb-mark fail">✕</div>
+          </div>
+          <div class="pf-thumb-cap">Si duket në HUD</div>
+        </div>
+        <div>
+          <div class="pf-editor-head">
+            <div class="pf-editor-title">#{{$index + 1}} <span style="opacity:.72">{{item.label || 'Pa emër'}}</span></div>
+            <div class="pf-row">
+              <button class="pf-btn slim" ng-click="select($index)">Zgjedh</button>
+              <button class="pf-btn slim" ng-click="moveItem($index,-1)">↑</button>
+              <button class="pf-btn slim" ng-click="moveItem($index,1)">↓</button>
+              <button class="pf-btn slim red" ng-if="!cfg.shortsMode" ng-click="removeItem($index)">Fshij</button>
+            </div>
+          </div>
+
+          <div class="pf-grid">
+            <div class="pf-card">
+              <div class="mini">Emri</div>
+              <input type="text" ng-model="item.label" ng-change="persist()" placeholder="e.g. Audi RS3" />
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Foto e rrethit</div>
+              <div class="pf-note">Zgjidhe nga galeria me një klik, ose ngarko një foto nga kompjuteri.</div>
+              <div class="pf-row">
+                <button class="pf-btn slim" ng-click="openGalleryFor($index)">▧ Zgjidh foto nga galeria</button>
+                <label class="pf-btn slim cp-upload" title="Zgjidh një foto nga kompjuteri për rrethin #{{$index + 1}}">
+                  <input type="file" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.avif" cp-file-pick="onPickedFiles($files, $index)">⬆ Ngarko nga kompjuteri
+                </label>
+              </div>
+              <div class="pf-row">
+                <label class="pf-toggle"><input type="checkbox" ng-model="item.enabled" ng-change="persist()" ng-disabled="cfg.shortsMode"> Aktive <span ng-if="cfg.shortsMode">(fiks në Shorts)</span></label>
+                <button class="pf-btn slim red" ng-click="removeItemPhoto($index)">🗑️ Fshi foton + logon</button>
+                <button class="pf-btn slim" ng-if="item.brand" ng-click="removeItemLogo($index)">🏷️ Fshi logon</button>
+                <button class="pf-btn slim" ng-if="item.noLogo" ng-click="allowItemLogo($index)">🏷️ Lejo logon</button>
+                <span class="mini" ng-if="item.brand" style="color:#ffd479;">🏷️ Logo: <b>{{item.brandLabel || item.brand}}</b></span>
+                <span class="mini" ng-if="item.image" style="color:#63ff9f;">Foto u ngarkua ✓</span>
+              </div>
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Zoom i fotos</div>
+              <input class="pf-range" type="range" min="0.25" max="3" step="0.01" ng-model="item.imageScale" ng-change="persist()" />
+              <div class="mini">{{(item.imageScale*100) | number:0}}% (deri 300%)</div>
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Gjendja</div>
+              <div class="pf-row">
+                <button class="pf-btn green" ng-click="markState('pass', $index)">Pass</button>
+                <button class="pf-btn red" ng-click="markState('fail', $index)">Fail</button>
+                <button class="pf-btn" ng-click="item.state='pending'; persist()">Pastro</button>
+              </div>
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Lëviz foto X</div>
+              <input class="pf-range" type="range" min="-80" max="80" step="1" ng-model="item.imageOffsetX" ng-change="persist()" />
+              <div class="mini">{{item.imageOffsetX || 0}} px</div>
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Lëviz foto Y</div>
+              <input class="pf-range" type="range" min="-80" max="80" step="1" ng-model="item.imageOffsetY" ng-change="persist()" />
+              <div class="mini">{{item.imageOffsetY || 0}} px</div>
+            </div>
+
+            <div class="pf-card">
+              <div class="mini">Rrotullo foton</div>
+              <input class="pf-range" type="range" min="-180" max="180" step="1" ng-model="item.imageRotation" ng-change="persist()" />
+              <div class="mini">{{item.imageRotation || 0}}°</div>
+            </div>
+          </div>
+
+          
+        </div>
+      </div>
+    </div>
+
+        <div class="pf-section" ng-show="ui.tab==='tjera'">
+      <div class="pf-label">Diagnostika</div>
+      <div class="pf-card cp-diagnostics">
+        <div><span>Versioni</span><b>CreatorPack Studio v{{modVersion}}</b></div>
+        <div><span>Konfigurimi</span><b ng-class="loadState==='ok' ? 'ok' : 'warn'">{{loadState === 'ok' ? 'Në rregull' : loadState}}</b></div>
+        <div><span>Kompozimi aktiv</span><b class="ok">{{cfg.series6Mode ? 'Series 6 · ' + visibleCircleCount() + ' / 6' : (cfg.shortsMode ? 'Shorts · ' + visibleCircleCount() + ' / ' + cfg.shortsCircleCount : 'Shorts jo aktiv')}}</b></div>
+        <div><span>Fotot</span><b class="ok">{{photoCount()}} në rrethe · {{photoSavedKB}} KB arkivë</b></div>
+        <div><span>Galeria</span><b>{{gallery.length}} imazhe · {{galleryState}}</b></div>
+        <div><span>Folderi yt</span><b>{{userFolderLabel()}} · {{galleryUserCount}} foto</b></div>
+        <div><span>Full-screen HUD</span><b class="ok">Aktiv · pa hije të HUD-it</b></div>
+        <div><span>Storage key</span><b>{{storageKey}}</b></div>
+        <div class="cp-diag-actions"><button class="cp-secondary" ng-click="scanImages(false)">Kontrollo folderin</button><button class="cp-secondary" ng-click="verifyPhotos()">Kontrollo ruajtjen</button></div>
+      </div>
+    </div>
+
+
+    <div class="pf-help cp-reset-help" ng-show="ui.tab==='tjera'">
+      Rrethet default janë transparentë. PASS shfaq ✓ jeshil, FAIL shfaq ✕ i kuq. Glow dhe outline rregullohen te Stili.
+      <div class="pf-row"><button class="pf-btn red" ng-click="clearSavedSettings()">Reset komplet i HUD settings</button></div>
+    </div>
+    </div><!-- /cp-body -->
+    <div class="cp-footer"><span><i></i> CreatorPack është gati</span><span><kbd>H</kbd> panel · <kbd>K</kbd> pass · <kbd>L</kbd> fail</span></div>
+
+  </div>
+</div>
